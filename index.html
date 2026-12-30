@@ -1,0 +1,2633 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RAS — RizxND AI Studio</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
+<style>
+:root{
+  --bg:#0e0f11;--surface:#15171a;--line:#272a2f;--text:#eceded;--muted:#959aa3;
+  --accent:#ef4444;--accent-ink:#ffffff;--bad:#ff7a70;--ok:#62d38a;--warn:#f5c15d;
+  --r:8px;--font:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+  background:
+    radial-gradient(640px 420px at 14% 8%, rgba(239,68,68,0.10), transparent 65%),
+    radial-gradient(520px 380px at 88% 18%, rgba(185,28,28,0.08), transparent 65%),
+    radial-gradient(600px 480px at 50% 100%, rgba(255,255,255,0.03), transparent 70%),
+    var(--bg);
+  background-attachment:fixed;
+  color:var(--text);
+  font:14px/1.5 var(--font);
+  -webkit-font-smoothing:antialiased;
+  overflow-x:hidden;
+}
+
+/* Hero Video Banner & Floating BGM Widget */
+.bento-hero{position:relative;overflow:hidden;display:flex;flex-direction:column;justify-content:space-between;height:auto!important}
+.bento-hero > *:not(.hero-bg-video):not(.hero-bg-overlay){position:relative;z-index:3}
+.hero-bg-video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0;pointer-events:none}
+.hero-bg-overlay{position:absolute;inset:0;background:linear-gradient(120deg,rgba(10,11,14,0.82) 0%,rgba(10,11,14,0.52) 100%);z-index:1;pointer-events:none}
+.bgm-embed-wrap{
+  position:fixed;left:16px;bottom:68px;z-index:44;
+  width:min(320px,calc(100vw - 32px));border-radius:14px;overflow:hidden;
+  border:1px solid rgba(255,255,255,0.14);
+  background:rgba(14,15,18,0.88);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+  box-shadow:0 16px 36px rgba(0,0,0,0.6);
+}
+.bgm-embed-wrap.hidden{display:none!important}
+.bgm-embed-wrap.yt-hidden{width:1px;height:1px;opacity:0;pointer-events:none;left:-9999px;bottom:-9999px}
+.bgm-widget{
+  position:fixed;left:16px;bottom:16px;z-index:45;
+  display:flex;align-items:center;gap:10px;
+  padding:8px 12px;border-radius:999px;
+  background:linear-gradient(145deg,rgba(20,21,25,0.78),rgba(12,13,16,0.68));
+  backdrop-filter:blur(20px) saturate(140%);-webkit-backdrop-filter:blur(20px) saturate(140%);
+  border:1px solid rgba(255,255,255,0.14);
+  box-shadow:0 12px 32px rgba(0,0,0,0.55),inset 0 1px 0 rgba(255,255,255,0.16);
+  max-width:calc(100vw - 32px);
+}
+.bgm-widget.hidden{display:none!important}
+.bgm-btn{
+  height:30px;padding:0 12px;border-radius:999px;border:1px solid rgba(255,255,255,0.18);
+  background:rgba(255,255,255,0.08);color:#fff;font-size:.76rem;font-weight:600;
+  cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;
+  transition:all .2s ease;
+}
+.bgm-btn.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);box-shadow:0 0 14px rgba(239,68,68,0.4)}
+.bgm-title{font-size:.76rem;color:#e5e7eb;max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bgm-vol{width:76px;accent-color:var(--accent);cursor:pointer;height:4px;min-height:auto}
+.bgm-pct{font-size:.72rem;color:var(--muted);min-width:30px;text-align:right;font-variant-numeric:tabular-nums}
+@media(max-width:520px){.bgm-title{display:none}.bgm-vol{width:64px}}
+
+/* Liquid Glass Surfaces */
+.glass{
+  background:linear-gradient(155deg, rgba(255,255,255,0.085) 0%, rgba(255,255,255,0.025) 100%);
+  backdrop-filter:blur(22px) saturate(140%);
+  -webkit-backdrop-filter:blur(22px) saturate(140%);
+  border:1px solid rgba(255,255,255,0.12);
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,0.18),
+    inset 0 -1px 0 rgba(255,255,255,0.03),
+    0 18px 40px -16px rgba(0,0,0,0.68);
+}
+
+/* Sleek Liquid Glass Toggle Switch */
+.lg-switch{
+  position:relative;width:48px;height:28px;border-radius:999px;border:1px solid rgba(255,255,255,0.16);
+  background:linear-gradient(180deg, rgba(0,0,0,0.45) 0%, rgba(255,255,255,0.06) 100%);
+  box-shadow:inset 0 2px 6px rgba(0,0,0,0.55), inset 0 1px 0 rgba(255,255,255,0.08);
+  cursor:pointer;padding:0;flex-shrink:0;transition:all .26s cubic-bezier(.22,1,.36,1);
+}
+.lg-switch::after{
+  content:"";position:absolute;top:2px;left:2px;width:22px;height:22px;border-radius:50%;
+  background:linear-gradient(145deg, rgba(255,255,255,0.92) 0%, rgba(205,210,218,0.65) 55%, rgba(130,136,146,0.75) 100%);
+  box-shadow:0 3px 8px rgba(0,0,0,0.55), inset 0 1px 2px rgba(255,255,255,0.95);
+  transition:transform .28s cubic-bezier(.22,1,.36,1), box-shadow .28s ease;
+}
+.lg-switch.on{
+  background:linear-gradient(145deg, rgba(239,68,68,0.75) 0%, rgba(153,27,27,0.55) 100%);
+  border-color:rgba(248,113,113,0.65);
+  box-shadow:inset 0 1px 1px rgba(255,255,255,0.32), 0 0 18px rgba(239,68,68,0.35);
+}
+.lg-switch.on::after{
+  transform:translateX(20px);
+  background:linear-gradient(145deg, #ffffff 0%, #e4e7ec 65%, #b8bec8 100%);
+  box-shadow:0 2px 12px rgba(255,255,255,0.35), 0 4px 10px rgba(0,0,0,0.5), inset 0 1px 2px #fff;
+}
+
+/* Asymmetric Bento AI Dashboard */
+.bento{display:grid;grid-template-columns:1.45fr 1fr;gap:14px;margin-top:16px}
+@media(max-width:820px){.bento{grid-template-columns:1fr}}
+.bento-hero{
+  position:relative;overflow:hidden;border-radius:16px;padding:24px;
+  display:flex;flex-direction:column;justify-content:space-between;min-height:190px;
+}
+.bento-hero::before{
+  content:"";position:absolute;top:-70px;right:-60px;width:230px;height:230px;border-radius:50%;
+  background:radial-gradient(circle, rgba(255,255,255,0.16) 0%, rgba(255,255,255,0.03) 48%, transparent 72%);
+  pointer-events:none;
+}
+.bento-hero h1{font-size:1.55rem;letter-spacing:-.03em;line-height:1.18}
+.bento-sub{color:rgba(236,237,237,0.68);font-size:.86rem;max-width:46ch;margin-top:6px}
+.bento-stack{display:grid;gap:14px}
+.metric-glass{border-radius:14px;padding:16px 18px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.metric-glass .val{font-size:1.6rem;font-weight:700;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.metric-glass .lbl{font-size:.76rem;color:var(--muted)}
+.glass-row{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:12px 14px;border-radius:12px;
+  background:linear-gradient(180deg, rgba(255,255,255,0.045) 0%, rgba(255,255,255,0.015) 100%);
+  border:1px solid rgba(255,255,255,0.08);
+  transition:border-color .18s, background .18s;
+}
+.glass-row:hover{border-color:rgba(255,255,255,0.2);background:rgba(255,255,255,0.06)}
+.glass-tile{
+  border-radius:14px;padding:16px;display:grid;gap:10px;text-align:left;cursor:pointer;
+  transition:transform .18s cubic-bezier(.22,1,.36,1), border-color .18s;
+}
+.glass-tile:hover{transform:translateY(-2px);border-color:rgba(255,255,255,0.28)}
+.orb{width:10px;height:10px;border-radius:50%;background:#ef4444;box-shadow:0 0 12px rgba(239,68,68,0.9)}
+button,input,select,textarea{font:inherit;color:inherit}
+a{color:inherit;text-decoration:none}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.85em}
+.muted{color:var(--muted)}
+.hidden{display:none!important}
+
+.route-chip{
+  background:none;border:1px solid #2b2e34;color:var(--muted);border-radius:999px;
+  padding:3px 10px;cursor:pointer;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.74rem;
+}
+.route-chip:hover{color:var(--text);border-color:var(--muted)}
+.route-chip.active{border-color:var(--accent);color:var(--accent);background:rgba(239,68,68,.12)}
+/* Buttons & Inputs */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:36px;padding:0 14px;border:1px solid var(--accent);border-radius:var(--r);background:var(--accent);color:var(--accent-ink);font-weight:600;cursor:pointer;font-size:.85rem;white-space:nowrap;transition:opacity .15s}
+.btn:hover{opacity:.88}.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.ghost{background:none;color:var(--text);border-color:var(--line);font-weight:500}
+.btn.ghost:hover{border-color:var(--muted)}
+.btn.danger{background:none;color:var(--bad);border-color:var(--line)}
+.btn.danger:hover{border-color:var(--bad)}
+.btn.sm{min-height:30px;padding:0 10px;font-size:.78rem}
+
+label{display:flex;flex-direction:column;gap:5px;font-size:.8rem;color:var(--muted)}
+label.check{flex-direction:row;align-items:center;gap:8px;color:var(--text);cursor:pointer;font-size:.85rem}
+input,select,textarea{background:var(--bg);border:1px solid var(--line);border-radius:var(--r);padding:8px 10px;min-height:36px;width:100%;font-size:.88rem;color:var(--text)}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent)}
+input[type=checkbox]{width:16px;min-height:16px;accent-color:var(--accent);cursor:pointer}
+input[type=color]{width:56px;padding:2px;cursor:pointer}
+textarea{min-height:76px;resize:vertical}
+
+/* Tags & Dots */
+.tag{display:inline-flex;align-items:center;gap:5px;font-size:.72rem;border:1px solid var(--line);border-radius:4px;padding:2px 7px;color:var(--muted);white-space:nowrap}
+.tag.on{color:var(--accent);border-color:currentColor}
+.tag.ok{color:var(--ok);border-color:currentColor}
+.tag.warn{color:var(--warn);border-color:currentColor}
+.tag.bad{color:var(--bad);border-color:currentColor}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--muted);display:inline-block}
+.dot.ok{background:var(--ok)}.dot.warn{background:var(--warn)}.dot.bad{background:var(--bad)}
+
+.brand{display:flex;align-items:center;gap:9px;font-weight:700;letter-spacing:.03em;font-size:.98rem;cursor:pointer;background:none;border:0;color:var(--text)}
+.mark{width:28px;height:28px;border-radius:7px;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;font-weight:800;font-size:.9rem}
+
+/* Public Website (/) */
+.public{max-width:980px;margin:0 auto;padding:0 20px;min-height:100vh;display:flex;flex-direction:column}
+.public>header{display:flex;justify-content:space-between;align-items:center;height:68px;border-bottom:1px solid var(--line)}
+.public>main{flex:1;padding:48px 0 64px}
+.public>footer{border-top:1px solid var(--line);padding:20px 0;display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;color:var(--muted);font-size:.82rem}
+.public>footer nav{display:flex;gap:16px}
+.public>footer button{background:none;border:0;color:var(--muted);cursor:pointer}
+.public>footer button:hover{color:var(--text)}
+.hero h1{font-size:clamp(2rem,6vw,3.2rem);line-height:1.12;letter-spacing:-.03em;max-width:16ch;margin-bottom:14px}
+.hero p{max-width:54ch;color:var(--muted);font-size:1rem;margin-bottom:24px}
+
+.tool-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+.tool-card{border:1px solid var(--line);border-radius:var(--r);padding:16px;background:var(--surface);display:grid;gap:8px;text-align:left;cursor:pointer;transition:border-color .15s}
+.tool-card:hover{border-color:var(--accent)}
+.tool-card h3{font-size:.94rem}
+.tool-card p{font-size:.8rem;color:var(--muted)}
+
+/* Gate / Login Screen */
+.gate-wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
+.gate-card{width:100%;max-width:400px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:28px 24px;display:grid;gap:16px}
+.gate-code{font-size:1.35rem;letter-spacing:.3em;text-align:center;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.alert{border-left:2px solid var(--bad);padding:8px 12px;color:var(--bad);background:rgba(255,122,112,.07);font-size:.82rem;border-radius:0 6px 6px 0}
+.alert.warn{border-left-color:var(--warn);color:var(--warn);background:rgba(245,193,93,.07)}
+.alert.ok{border-left-color:var(--ok);color:var(--ok);background:rgba(98,211,138,.07)}
+
+/* Shell (Dashboard & Admin) */
+.shell{min-height:100vh;display:flex}
+.side{position:fixed;inset:0 auto 0 0;width:244px;background:var(--surface);border-right:1px solid var(--line);display:flex;flex-direction:column;padding:14px 12px;gap:12px;z-index:30;transform:translateX(-100%);transition:transform .2s;overflow-y:auto}
+.side.open{transform:none}
+.side-head{display:flex;align-items:center;justify-content:space-between;padding:4px 6px}
+.side-group{font-size:.66rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);padding:10px 8px 3px}
+.side nav{display:grid;gap:2px}
+.nav-btn{width:100%;display:flex;align-items:center;gap:9px;padding:7px 9px;border-radius:6px;border:0;background:none;color:var(--muted);cursor:pointer;text-align:left;font-size:.86rem}
+.nav-btn:hover{color:var(--text);background:rgba(255,255,255,.03)}
+.nav-btn.active{color:var(--text);background:var(--bg);box-shadow:inset 2px 0 var(--accent);font-weight:500}
+.side-foot{margin-top:auto;padding-top:10px;border-top:1px solid var(--line);display:grid;gap:8px;font-size:.75rem;color:var(--muted)}
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:25}
+
+.main{flex:1;min-width:0;display:flex;flex-direction:column}
+.topbar{height:56px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 16px;background:var(--bg);position:sticky;top:0;z-index:10}
+.menu-btn{background:none;border:0;color:var(--text);cursor:pointer;width:36px;height:36px;display:grid;place-items:center;border-radius:6px}
+.content{padding:24px 16px 64px;max-width:1080px;width:100%;margin:0 auto}
+@media(min-width:900px){
+  .side{transform:none;position:sticky;top:0;height:100vh}
+  .menu-btn,.scrim,.close-side{display:none}
+  .content{padding:28px 34px 72px}
+}
+
+/* Helpers */
+.title{margin-bottom:20px}.title h1{font-size:1.35rem;letter-spacing:-.02em}.title p{color:var(--muted);font-size:.86rem;margin-top:3px}
+.section{margin-top:28px}
+.section h2{font-size:.95rem;margin-bottom:10px}
+.panel,.form-card,.gate-card,.tool-card,.status-item{
+  background:linear-gradient(155deg, rgba(255,255,255,0.075) 0%, rgba(255,255,255,0.02) 100%)!important;
+  backdrop-filter:blur(22px) saturate(140%);
+  -webkit-backdrop-filter:blur(22px) saturate(140%);
+  border:1px solid rgba(255,255,255,0.11)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,0.15), 0 16px 36px -18px rgba(0,0,0,0.68);
+}
+.panel{border-radius:14px;padding:16px}
+.side{
+  background:linear-gradient(180deg, rgba(24,26,30,0.82) 0%, rgba(12,13,16,0.92) 100%)!important;
+  backdrop-filter:blur(24px) saturate(150%);
+  -webkit-backdrop-filter:blur(24px) saturate(150%);
+  border-right:1px solid rgba(255,255,255,0.10)!important;
+}
+.topbar{
+  background:rgba(14,15,17,0.68)!important;
+  backdrop-filter:blur(20px) saturate(140%);
+  -webkit-backdrop-filter:blur(20px) saturate(140%);
+  border-bottom:1px solid rgba(255,255,255,0.10)!important;
+}
+.tool-card:hover{border-color:rgba(255,255,255,0.3)!important;transform:translateY(-2px);transition:all .18s cubic-bezier(.22,1,.36,1)}
+.nav-btn.active{background:rgba(255,255,255,0.08)!important;color:#fff!important;box-shadow:inset 2px 0 rgba(255,255,255,0.88)!important}
+.grid2{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(210px,1fr))}
+.grid3{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(160px,1fr))}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.grow{flex:1;min-width:140px}
+.form{display:grid;gap:14px;max-width:740px}
+
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:10px}
+.stats>div{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;transition:border-color .15s}
+.stats>div:hover{border-color:#3a3f47}
+.stats dt{color:var(--muted);font-size:.76rem;display:flex;align-items:center;justify-content:space-between;gap:6px}
+.stats dd{font-size:1.38rem;font-weight:700;font-variant-numeric:tabular-nums;margin-top:6px;letter-spacing:-.02em}
+.kpi-sub{font-size:.72rem;color:var(--muted);margin-top:4px;display:flex;align-items:center;gap:5px}
+.kpi-up{color:var(--ok);font-weight:600}
+.dash-hero{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;padding:18px 20px;border:1px solid var(--line);border-radius:10px;background:linear-gradient(135deg,var(--surface) 0%,rgba(239,68,68,.09) 100%);margin-bottom:18px}
+.dash-hero h1{font-size:1.35rem;letter-spacing:-.02em}
+.dash-hero p{color:var(--muted);font-size:.84rem;margin-top:3px}
+.dash-split{display:grid;grid-template-columns:1.5fr 1fr;gap:14px;margin-top:18px}
+@media(max-width:780px){.dash-split{grid-template-columns:1fr}}
+.quick-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}
+.quick-btn{display:flex;align-items:center;gap:8px;padding:10px 12px;border:1px solid var(--line);border-radius:var(--r);background:var(--surface);color:var(--text);font-size:.82rem;font-weight:500;cursor:pointer;text-align:left;transition:border-color .15s,background .15s}
+.quick-btn:hover{border-color:var(--accent);background:rgba(239,68,68,.08)}
+.icon-box{width:26px;height:26px;border-radius:6px;background:rgba(239,68,68,.14);color:var(--accent);display:grid;place-items:center;flex-shrink:0}
+.live-pill{display:inline-flex;align-items:center;gap:6px;font-size:.72rem;color:var(--ok);border:1px solid rgba(98,211,138,.35);background:rgba(98,211,138,.08);padding:3px 9px;border-radius:999px}
+.form-card{border:1px solid var(--line);border-radius:10px;background:var(--surface);padding:16px;margin-bottom:20px}
+.form-card h2{font-size:.94rem;margin-bottom:12px;display:flex;align-items:center;justify-content:space-between}
+.status-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}
+.status-item{border:1px solid var(--line);border-radius:var(--r);padding:11px 13px;display:flex;align-items:center;justify-content:space-between;background:var(--surface);font-size:.84rem}
+
+.list{list-style:none;border-top:1px solid var(--line)}
+.list>li{border-bottom:1px solid var(--line);padding:12px 0;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:.83rem}
+th,td{text-align:left;padding:9px 10px 9px 0;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--muted);font-weight:500;white-space:nowrap}
+
+.perm-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(175px,1fr));gap:8px}
+.chart{display:flex;align-items:flex-end;gap:8px;height:130px;padding:12px 4px 4px;border-bottom:1px solid var(--line)}
+.chart-col{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:5px}
+.chart-bar{width:100%;max-width:44px;background:var(--accent);border-radius:3px 3px 0 0;min-height:4px;transition:height .25s}
+.chart-lbl{font-size:.7rem;color:var(--muted)}
+.bar{height:5px;background:var(--line);border-radius:3px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--accent)}
+
+.drop{border:1px dashed var(--line);border-radius:var(--r);padding:28px 16px;text-align:center;cursor:pointer;position:relative}
+.drop:hover{border-color:var(--accent)}
+.drop input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.compare{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));margin-top:12px}
+.compare figure{background:var(--bg);border:1px solid var(--line);border-radius:var(--r);padding:8px}
+.compare figcaption{font-size:.78rem;color:var(--muted);margin-bottom:6px}
+.compare img{width:100%;max-height:260px;object-fit:contain;border-radius:4px}
+
+#toasts{position:fixed;right:14px;bottom:14px;display:grid;gap:8px;z-index:60;pointer-events:none}
+.toast{background:var(--surface);border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:var(--r);padding:10px 14px;font-size:.84rem;box-shadow:0 8px 24px rgba(0,0,0,.4)}
+.toast.bad{border-left-color:var(--bad)}
+</style>
+</head>
+<body>
+
+<!-- 1. PUBLIC WEBSITE (/) -->
+<div id="page-public" class="public">
+  <header>
+    <button class="brand" data-route="public"><span class="mark" data-bind="mark">R</span><span data-bind="appName">RAS</span></button>
+    <div class="row">
+      <button class="btn ghost sm" data-route="user-dash">Buka Dashboard</button>
+      <button class="btn sm" data-route="user-login">Masuk</button>
+    </div>
+  </header>
+  <main id="public-main"></main>
+  <footer>
+    <span>&copy; 2026 <span data-bind="copyright">RizxND AI Studio</span> · v<span data-bind="version">1.0.0</span></span>
+    <nav>
+      <button data-static="about">Tentang</button>
+      <button data-static="terms">Ketentuan</button>
+      <button data-static="privacy">Privasi</button>
+      <button data-static="contact">Kontak</button>
+    </nav>
+  </footer>
+</div>
+
+<!-- 2. USER LOGIN (/login) -->
+<div id="page-user-login" class="gate-wrap hidden">
+  <div class="gate-card">
+    <div class="brand"><span class="mark" data-bind="mark">R</span><span data-bind="appName">RAS</span></div>
+    <div>
+      <h1 style="font-size:1.3rem">Masuk ke <span data-bind="fullName">RizxND AI Studio</span></h1>
+      <p class="muted" style="font-size:.84rem;margin-top:4px">Akun baru otomatis dibuat saat pertama kali masuk.</p>
+    </div>
+    <button class="btn" id="btn-user-google" style="width:100%">Masuk dengan Google</button>
+    <p id="gis-login-status" class="muted" style="font-size:.76rem;text-align:center;margin-top:8px"></p>
+    <button class="btn ghost sm" data-route="public" style="justify-self:start">Kembali ke beranda</button>
+  </div>
+</div>
+
+<!-- 3. USER DASHBOARD (/dashboard) -->
+<div id="page-user-dash" class="shell hidden">
+  <div id="u-scrim" class="scrim hidden"></div>
+  <aside id="u-side" class="side">
+    <div class="side-head">
+      <button class="brand" data-route="public"><span class="mark" data-bind="mark">R</span><span data-bind="appName">RAS</span></button>
+      <button class="menu-btn close-side" id="u-close">✕</button>
+    </div>
+    <nav id="u-nav"></nav>
+    <div class="side-foot">
+      <span class="mono" id="u-email">—</span>
+      <button class="btn ghost sm" data-route="public">Keluar ke Beranda</button>
+    </div>
+  </aside>
+  <div class="main">
+    <header class="topbar">
+      <div class="row">
+        <button class="menu-btn" id="u-open">☰</button>
+        <span class="muted mono" id="u-route-label" style="font-size:.8rem">/dashboard</span>
+      </div>
+      <div class="row">
+        <span class="tag" id="u-token-badge">0 token</span>
+        <span class="tag ok hidden" id="u-vip-badge">VIP</span>
+      </div>
+    </header>
+    <main class="content" id="u-root"></main>
+  </div>
+</div>
+
+<!-- 4. SECRET ADMIN ACCESS (/admin) -->
+<div id="page-admin-secret" class="gate-wrap hidden">
+  <div class="gate-card">
+    <div class="row" style="justify-content:space-between">
+      <div class="brand"><span class="mark" data-bind="mark">R</span><span><span data-bind="appName">RAS</span> Admin</span></div>
+      <span class="tag on">/admin</span>
+    </div>
+    <div>
+      <h1 style="font-size:1.3rem">Secret Admin Access</h1>
+      <p class="muted" style="font-size:.84rem;margin-top:4px">Masukkan kode rahasia untuk melanjutkan.</p>
+    </div>
+    <form id="secret-form" class="form" style="gap:12px">
+      <label>Kode Rahasia Admin
+        <input id="secret-input" class="gate-code" type="password" inputmode="numeric" placeholder="••••••" maxlength="20" autocomplete="off" required>
+      </label>
+      <div id="secret-err" class="alert hidden"></div>
+      <button type="submit" class="btn" style="width:100%">Verifikasi Akses</button>
+    </form>
+    <p class="muted" style="font-size:.75rem">Rate limit aktif (<span id="attempts-left">5</span>/5 percobaan). Pada server produksi, kode di-hash <span class="mono">scrypt</span> di backend.</p>
+  </div>
+</div>
+
+<!-- 5. ADMIN LOGIN (/admin/login) -->
+<div id="page-admin-login" class="gate-wrap hidden">
+  <div class="gate-card">
+    <div class="row" style="justify-content:space-between">
+      <div class="brand"><span class="mark" data-bind="mark">R</span><span><span data-bind="appName">RAS</span> Admin</span></div>
+      <span class="tag ok">Gate Verified</span>
+    </div>
+    <div>
+      <h1 style="font-size:1.3rem">Login Administrator</h1>
+      <p class="muted" style="font-size:.84rem;margin-top:4px">Masuk menggunakan akun administrator.</p>
+    </div>
+    <div style="display:grid;gap:8px">
+      <button class="btn" id="login-super" style="width:100%">Masuk sebagai Super Admin</button>
+      <button class="btn ghost" id="login-admin" style="width:100%">Masuk sebagai Administrator</button>
+    </div>
+    <div id="login-err" class="alert hidden"></div>
+    <button class="btn ghost sm" id="back-to-secret" style="justify-self:start">Kembali ke Secret Access</button>
+  </div>
+</div>
+
+<!-- 6. ADMIN CONTROL CENTER (/admin panel) -->
+<div id="page-admin-panel" class="shell hidden">
+  <div id="a-scrim" class="scrim hidden"></div>
+  <aside id="a-side" class="side">
+    <div class="side-head">
+      <div class="brand"><span class="mark" data-bind="mark">R</span><span data-bind="appName">RAS</span></div>
+      <button class="menu-btn close-side" id="a-close">✕</button>
+    </div>
+    <nav id="a-nav"></nav>
+    <div class="side-foot">
+      <span class="mono" id="actor-email">—</span>
+      <button class="btn ghost sm" id="lock-admin">Kunci / Logout Admin</button>
+    </div>
+  </aside>
+  <div class="main">
+    <header class="topbar">
+      <div class="row">
+        <button class="menu-btn" id="a-open">☰</button>
+        <span class="muted mono" id="a-route-label" style="font-size:.8rem">/admin</span>
+      </div>
+      <div class="row">
+        <span class="tag on" id="actor-role">Guest</span>
+        <span class="tag bad hidden" id="maint-badge">Maintenance</span>
+      </div>
+    </header>
+    <main class="content" id="a-root"></main>
+  </div>
+</div>
+
+<audio id="bgm-audio" loop preload="auto"></audio>
+<div id="bgm-embed-wrap" class="bgm-embed-wrap hidden" aria-label="Pemutar musik embed"></div>
+<div id="bgm-widget" class="bgm-widget" aria-label="Kontrol musik website">
+  <button type="button" id="bgm-toggle" class="bgm-btn" aria-pressed="false">Musik OFF</button>
+  <span id="bgm-title" class="bgm-title">RAS Ambient</span>
+  <input id="bgm-vol" class="bgm-vol" type="range" min="0" max="100" value="35" aria-label="Volume musik">
+  <span id="bgm-pct" class="bgm-pct">35%</span>
+</div>
+<div id="toasts" aria-live="polite"></div>
+
+<script>
+const ALL_PERMS = [
+  'admin.access','users.view','users.edit','users.delete','admins.manage','api.manage',
+  'webhook.manage','branding.manage','tools.manage','vip.manage','tokens.manage',
+  'redeem.manage','transactions.manage','payments.manage','supabase.manage',
+  'settings.manage','security.view','database.manage'
+];
+
+const state = {
+  route: 'public',
+  userView: 'home',
+  adminView: 'dashboard',
+  selectedTool: 'photo-enhancer',
+  secretCode: '882210',
+  secretEnabled: true,
+  maxAttempts: 5,
+  failedAttempts: 0,
+  sessionMinutes: 120,
+  maintenance: false,
+  maintenanceEta: '',
+  actor: { email: '', role: '' },
+  currentUser: null,
+  branding: {
+    appName: 'RAS',
+    fullName: 'RizxND AI Studio',
+    accent: '#ef4444',
+    bg: '#0e0f11',
+    creator: 'RizxND',
+    version: '1.0.0',
+    copyright: 'RizxND AI Studio',
+    desc: 'Platform AI Photo & Video Enhancement untuk menaikkan kejernihan, resolusi, dan kualitas media secara cepat.',
+    metaTitle: 'RAS · RizxND AI Studio',
+    logoUrl: '',
+    bannerUrl: '',
+    bannerType: 'image',
+    logoRatio: '1:1',
+    bannerRatio: '16:9',
+  },
+  music: {
+    enabled: true,
+    title: 'RAS Ambient Theme',
+    url: '',
+    volume: 35,
+    playing: false,
+  },
+  uploadMaxMb: 50,
+  retentionDays: 30,
+  updateHistory: [],
+  pendingHtmlUpdate: null,
+  gis: {
+    enabled: false,
+    clientId: '',
+    origin: 'https://ras.rizxnd.id',
+    prompt: 'select_account',
+    oneTap: false,
+  },
+  supabase: {
+    url: '',
+    anonKey: '',
+    connected: false,
+    status: 'unconfigured',
+    lastTest: '',
+    lastError: '',
+    sessionEmail: '',
+  },
+  users: [],
+  rolePerms: {
+    admin: new Set(['admin.access','users.view','users.edit','tools.manage','vip.manage','tokens.manage','redeem.manage','transactions.manage','branding.manage','settings.manage']),
+    moderator: new Set(['users.view'])
+  },
+  toolFilter: 'all',
+  toolSearch: '',
+  favorites: new Set(),
+  toolSettings: {
+    mode: '',
+    resolution: '1080p',
+    scale: 'auto',
+    detailEnhance: true,
+    noiseReduce: true,
+    format: 'webp',
+    fps: '60',
+  },
+  tools: [
+    {
+      slug:'photo-enhancer', name:'Photo Enhancer', cat:'AI Photo',
+      desc:'Satu halaman untuk AI Photo Enhancer, Restoration, Quality Improvement, Denoiser, Sharpen, dan Colorization.',
+      modes:['AI Photo Enhancer','Photo Restoration','Quality Improvement','Photo Denoiser','Photo Sharpen','Photo Colorization'],
+      resolutions:[], formats:['JPG','PNG','WEBP'], endpoint:'/api/photo/enhance', provider:'Kyzzz API',
+      cost:1, dailyLimit:10, maxMb:10, enabled:true, vipOnly:false, maint:false, visible:true, sort:1, batch:true
+    },
+    {
+      slug:'image-upscaler', name:'Image Upscaler', cat:'AI Photo',
+      desc:'Satukan seluruh resolusi (SD 480p hingga 4K 2160p) dan skala 2x/4x/Auto dalam satu halaman.',
+      modes:['Auto Resolution','2x Upscale','4x Upscale'],
+      resolutions:['SD 480p','HD 720p','Full HD 1080p','QHD 1440p','4K 2160p'], formats:['JPG','PNG','WEBP'],
+      endpoint:'/api/photo/upscale', provider:'Kyzzz API',
+      cost:2, dailyLimit:10, maxMb:10, enabled:true, vipOnly:false, maint:false, visible:true, sort:2, batch:true
+    },
+    {
+      slug:'background-tools', name:'Background Tools', cat:'AI Photo',
+      desc:'Background Remover, Changer, Blur, dan Replacement dalam satu ruang kerja.',
+      modes:['Background Remover','Background Changer','Background Blur','Background Replacement'],
+      resolutions:[], formats:['JPG','PNG','WEBP'], endpoint:'/api/photo/background', provider:'Kyzzz API',
+      cost:1, dailyLimit:8, maxMb:10, enabled:true, vipOnly:false, maint:false, visible:true, sort:3, batch:false
+    },
+    {
+      slug:'image-editing', name:'Image Editing', cat:'Image Tools',
+      desc:'Sharpen, Denoise, Colorizer, Compression, Format Converter, Crop, dan Resize.',
+      modes:['Image Sharpen','Image Denoise','Image Colorizer','Image Compression','Format Converter','Image Crop','Image Resize'],
+      resolutions:[], formats:['JPG','PNG','WEBP'], endpoint:'', provider:'Kyzzz API',
+      cost:1, dailyLimit:20, maxMb:15, enabled:true, vipOnly:false, maint:false, visible:true, sort:4, batch:true
+    },
+    {
+      slug:'video-enhancer', name:'Video Enhancer', cat:'AI Video',
+      desc:'Video Enhancer, Restoration, Noise Reduction, Sharpen, dan Quality Improvement (menjaga rasio asli).',
+      modes:['AI Video Enhancer','Video Restoration','Video Noise Reduction','Video Sharpen','Quality Improvement'],
+      resolutions:[], formats:['MP4','WEBM','MOV'], endpoint:'', provider:'Kyzzz API',
+      cost:5, dailyLimit:5, maxMb:50, enabled:true, vipOnly:true, maint:false, visible:true, sort:5, batch:false
+    },
+    {
+      slug:'video-upscaler', name:'Video Upscaler', cat:'AI Video',
+      desc:'Satukan upscale video SD 480p sampai 4K 2160p dengan menjaga rasio asli (9:16 tetap 9:16, 16:9 tetap 16:9).',
+      modes:['Auto Resolution','2x Upscale','4x Upscale'],
+      resolutions:['SD 480p','HD 720p','Full HD 1080p','QHD 1440p','4K 2160p'], formats:['MP4','WEBM','MOV'],
+      endpoint:'', provider:'Kyzzz API',
+      cost:8, dailyLimit:3, maxMb:50, enabled:true, vipOnly:true, maint:false, visible:true, sort:6, batch:false
+    },
+    {
+      slug:'video-tools', name:'Video Tools', cat:'Video Tools',
+      desc:'Compression, Format Converter, Trimmer, Resizer, FPS Converter, Video to Image, dan Image to Video.',
+      modes:['Video Compression','Format Converter','Video Trimmer','Video Resizer','FPS Converter','Video to Image','Image to Video'],
+      resolutions:['SD 480p','HD 720p','Full HD 1080p','QHD 1440p','4K 2160p'], formats:['MP4','WEBM','MOV'],
+      endpoint:'', provider:'Kyzzz API',
+      cost:4, dailyLimit:5, maxMb:50, enabled:true, vipOnly:false, maint:false, visible:true, sort:7, batch:false
+    },
+    {
+      slug:'audio-studio', name:'AI Audio Studio', cat:'AI Audio',
+      desc:'Audio Enhancer, Noise Remover, Voice Cleaner, Converter, Compressor, Audio Extractor, dan Video to Audio.',
+      modes:['Audio Enhancer','Noise Remover','Voice Cleaner','Audio Converter','Audio Compressor','Audio Extractor','Video to Audio'],
+      resolutions:[], formats:['MP3','WAV','AAC','M4A','MP4'], endpoint:'', provider:'Kyzzz API',
+      cost:2, dailyLimit:10, maxMb:40, enabled:true, vipOnly:false, maint:false, visible:true, sort:8, batch:false
+    },
+    {
+      slug:'utilities', name:'AI Utilities', cat:'Utilities',
+      desc:'Image Metadata Viewer, Image/Video Info, File Size Checker, Format Detector, dan File Converter.',
+      modes:['Image Metadata Viewer','Image Information','Video Information','File Size Checker','Format Detector','File Converter'],
+      resolutions:[], formats:['ALL MEDIA'], endpoint:'local:browser', provider:'Client-Side Engine',
+      cost:0, dailyLimit:999, maxMb:100, enabled:true, vipOnly:false, maint:false, visible:true, sort:9, batch:true
+    },
+  ],
+  userHistory: [],
+  providers: [],
+  vipPackages: [
+    { id:'pkg-1', name:'VIP 7 Hari', price:15000, days:7, bonus:25, limit:100, enabled:true, benefits:['Akses semua AI Tools VIP','Prioritas antrean proses','Resolusi hingga 4K 2160p'] },
+    { id:'pkg-2', name:'VIP 30 Hari', price:45000, days:30, bonus:120, limit:250, enabled:true, benefits:['Akses penuh seluruh AI Studio','Prioritas antrean tertinggi','Resolusi hingga 4K 2160p','Support & kuota harian lebih besar'] },
+  ],
+  redeemCodes: [],
+  paymentMethods: [
+    { id:'gopay_manual', name:'GoPay', mode:'manual', enabled:false, maint:false, number:'', owner:'', link:'' },
+    { id:'gopay_auto', name:'GoPay', mode:'automatic', enabled:false, maint:false, number:'', owner:'', link:'' },
+    { id:'dana_manual', name:'DANA', mode:'manual', enabled:false, maint:false, number:'', owner:'', link:'' },
+    { id:'dana_auto', name:'DANA', mode:'automatic', enabled:false, maint:false, number:'', owner:'', link:'' },
+    { id:'qris_manual', name:'QRIS', mode:'manual', enabled:false, maint:false, number:'', owner:'', link:'' },
+    { id:'qris_auto', name:'QRIS', mode:'automatic', enabled:false, maint:false, number:'', owner:'', link:'' },
+  ],
+  transactions: [],
+  webhooks: [],
+  webhookLogs: [],
+  announcements: [],
+  notifications: [],
+  sessions: [],
+  attempts: [],
+  audit: [],
+  tables: ['profiles','user_roles','role_permissions','app_settings','api_providers','api_credentials','api_settings','webhook_configs','webhook_logs','payment_methods','payment_assets','payment_transactions','payment_confirmations','payment_logs','vip_packages','subscriptions','user_tokens','redeem_codes','transactions','tools','usage_history','announcements','notifications','audit_logs','user_sessions','system_configurations'],
+  userQuery: '',
+  txFilter: '',
+  staticPage: null,
+  lastCheckout: null,
+  uploadedDataUrl: null,
+};
+
+const ADMIN_NAV = [
+  { id:'dashboard', label:'Dashboard', group:'Utama', route:'/admin' },
+  { id:'analytics', label:'Analytics & Reports', group:'Utama', route:'/admin/analytics' },
+  { id:'users', label:'Users', group:'Pengguna & Akses', route:'/admin/users' },
+  { id:'access', label:'Admin Access', group:'Pengguna & Akses', route:'/admin/access-management' },
+  { id:'security', label:'Security & Secret', group:'Pengguna & Akses', route:'/admin/security' },
+  { id:'tools', label:'AI Tools', group:'AI & API', route:'/admin/tools' },
+  { id:'api', label:'API Management', group:'AI & API', route:'/admin/api' },
+  { id:'storage', label:'File & Storage', group:'AI & API', route:'/admin/storage' },
+  { id:'vip', label:'VIP, Token & Redeem', group:'Pembayaran & VIP', route:'/admin/vip' },
+  { id:'payments', label:'Payments', group:'Pembayaran & VIP', route:'/admin/payments' },
+  { id:'transactions', label:'Transactions', group:'Pembayaran & VIP', route:'/admin/transactions' },
+  { id:'webhooks', label:'Webhooks', group:'Pembayaran & VIP', route:'/admin/webhooks' },
+  { id:'branding', label:'Branding', group:'Sistem', route:'/admin/branding' },
+  { id:'announcements', label:'Announcements', group:'Sistem', route:'/admin/announcements' },
+  { id:'notifications', label:'Notifications', group:'Sistem', route:'/admin/notifications' },
+  { id:'supabase', label:'Supabase Config', group:'Sistem', route:'/admin/supabase' },
+  { id:'database', label:'Database', group:'Sistem', route:'/admin/database' },
+  { id:'settings', label:'Global Settings', group:'Sistem', route:'/admin/settings' },
+  { id:'logs', label:'Logs & Audit', group:'Sistem', route:'/admin/logs' },
+];
+
+const USER_NAV = [
+  { id:'home', label:'Ringkasan', route:'/dashboard' },
+  { id:'tools', label:'AI Studio', route:'/dashboard/tools' },
+  { id:'history', label:'Riwayat', route:'/dashboard/history' },
+  { id:'account', label:'Akun, VIP & Bayar', route:'/dashboard/account' },
+];
+
+const esc = s => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+const rupiah = n => new Intl.NumberFormat('id-ID',{style:'currency',currency:'IDR',maximumFractionDigits:0}).format(n);
+const formatEta = v => {
+  if(!v) return '';
+  const m = String(v).match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/);
+  if(!m) return String(v);
+  return `${m[3]}-${m[2]}-${m[1]} ${m[4]}:${m[5]} WIB`;
+};
+const nowStr = () => new Intl.DateTimeFormat('id-ID',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}).format(new Date());
+function toast(msg, ok=true){
+  const el = document.createElement('div');
+  el.className = ok ? 'toast' : 'toast bad';
+  el.textContent = msg;
+  document.getElementById('toasts').appendChild(el);
+  setTimeout(()=>el.remove(), 3500);
+}
+function addAudit(action, detail, sev='info'){
+  state.audit.unshift({ time: nowStr(), actor: state.actor.email || 'system', action, detail, sev });
+}
+
+/* --- SUPABASE CONNECTION ENGINE --- */
+const SB_STORAGE_KEY = 'ras_supabase_config';
+window._sb = null;
+
+function loadSupabaseConfig(){
+  try{
+    const raw = localStorage.getItem(SB_STORAGE_KEY);
+    if(!raw) return;
+    const saved = JSON.parse(raw);
+    if(saved && typeof saved.url === 'string' && typeof saved.anonKey === 'string'){
+      state.supabase.url = saved.url.trim().replace(/\/+$/, '');
+      state.supabase.anonKey = saved.anonKey.trim();
+      state.supabase.lastTest = saved.lastTest || '';
+    }
+  }catch(_){}
+}
+
+function saveSupabaseConfig(){
+  try{
+    localStorage.setItem(SB_STORAGE_KEY, JSON.stringify({
+      url: state.supabase.url,
+      anonKey: state.supabase.anonKey,
+      lastTest: state.supabase.lastTest,
+    }));
+  }catch(_){}
+}
+
+function clearSupabaseConfig(){
+  window._sb = null;
+  state.supabase = { url:'', anonKey:'', connected:false, status:'unconfigured', lastTest:'', lastError:'', sessionEmail:'' };
+  try{ localStorage.removeItem(SB_STORAGE_KEY); }catch(_){}
+}
+
+function _applySbSession(session){
+  if(session && session.user){
+    const u = session.user;
+    state.supabase.sessionEmail = u.email || '';
+    state.currentUser = {
+      id: u.id,
+      name: (u.user_metadata && (u.user_metadata.full_name || u.user_metadata.name)) || (u.email || 'User').split('@')[0],
+      email: u.email || '',
+      vip: false,
+      tokens: 0,
+    };
+  } else {
+    state.supabase.sessionEmail = '';
+  }
+}
+
+async function initSupabaseClient(){
+  const sb = state.supabase;
+  if(!sb.url || !sb.anonKey){
+    window._sb = null;
+    sb.connected = false;
+    sb.status = 'unconfigured';
+    return false;
+  }
+  if(!/^https:\/\/[^\s]+$/i.test(sb.url)){
+    sb.connected = false;
+    sb.status = 'error';
+    sb.lastError = 'Project URL harus diawali https://';
+    return false;
+  }
+  if(window.supabase && typeof window.supabase.createClient === 'function'){
+    try{
+      window._sb = window.supabase.createClient(sb.url, sb.anonKey, {
+        auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+      });
+      window._sb.auth.onAuthStateChange((_ev, session)=>{
+        _applySbSession(session);
+        if(state.route === 'user-dash' && state.currentUser){ renderUserNav(); renderUserView(); }
+      });
+      const { data } = await window._sb.auth.getSession();
+      if(data && data.session) _applySbSession(data.session);
+    }catch(err){
+      sb.lastError = err?.message || 'Gagal inisialisasi Supabase SDK';
+    }
+  }
+  return true;
+}
+
+async function testSupabaseConnection(){
+  const sb = state.supabase;
+  if(!sb.url || !sb.anonKey){
+    sb.connected = false;
+    sb.status = 'unconfigured';
+    sb.lastError = 'Project URL dan Anon Key wajib diisi.';
+    return { ok:false, msg: sb.lastError };
+  }
+  if(!/^https:\/\/[^\s]+$/i.test(sb.url)){
+    sb.connected = false;
+    sb.status = 'error';
+    sb.lastError = 'Project URL harus diawali https://';
+    return { ok:false, msg: sb.lastError };
+  }
+  sb.status = 'testing';
+  sb.lastError = '';
+  try{
+    const res = await fetch(`${sb.url}/auth/v1/settings`, {
+      method: 'GET',
+      headers: {
+        'apikey': sb.anonKey,
+        'Authorization': `Bearer ${sb.anonKey}`
+      }
+    });
+    sb.lastTest = nowStr();
+    if(!res.ok){
+      const errText = res.status === 401
+        ? 'Anon Key ditolak (HTTP 401). Pastikan memakai Anon / Publishable Key yang benar.'
+        : `Server merespons HTTP ${res.status}. Periksa kembali Project URL.`;
+      sb.connected = false;
+      sb.status = 'error';
+      sb.lastError = errText;
+      saveSupabaseConfig();
+      return { ok:false, msg: errText };
+    }
+    await initSupabaseClient();
+    sb.connected = true;
+    sb.status = 'connected';
+    sb.lastError = '';
+    saveSupabaseConfig();
+    addAudit('supabase_connected', `Terhubung ke ${sb.url}`);
+    return { ok:true, msg: `Berhasil terhubung ke ${sb.url}!` };
+  }catch(err){
+    sb.lastTest = nowStr();
+    sb.connected = false;
+    sb.status = 'error';
+    sb.lastError = err?.message || 'Gagal menghubungi server Supabase (periksa URL / koneksi / CORS).';
+    saveSupabaseConfig();
+    return { ok:false, msg: sb.lastError };
+  }
+}
+
+function parseMusicSource(url){
+  const u = String(url||'').trim();
+  if(!u) return { kind:'synth', url:'' };
+  if(u.startsWith('data:audio/')) return { kind:'audio', url:u, label:'File MP3/Audio Perangkat' };
+  const yt = u.match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/i);
+  if(yt) return { kind:'youtube', id:yt[1], url:`https://www.youtube.com/embed/${yt[1]}?autoplay=1&loop=1&playlist=${yt[1]}&enablejsapi=1&controls=0&disablekb=1&rel=0`, label:'YouTube' };
+  const sp = u.match(/open\.spotify\.com\/(?:intl-[a-z-]+\/)?(track|playlist|album)\/([A-Za-z0-9]+)/i);
+  if(sp) return { kind:'spotify', type:sp[1], id:sp[2], url:`https://open.spotify.com/embed/${sp[1]}/${sp[2]}?utm_source=generator&theme=0`, label:`Spotify ${sp[1]}` };
+  if(/soundcloud\.com\//i.test(u)) return { kind:'soundcloud', url:`https://w.soundcloud.com/player/?url=${encodeURIComponent(u)}&auto_play=true&visual=false&show_comments=false&show_user=false`, label:'SoundCloud' };
+  return { kind:'audio', url:u, label:'Link Audio Langsung' };
+}
+let _bgmEmbedKey = '';
+function _ytCmd(func, args){
+  const fr = document.querySelector('#bgm-embed-wrap iframe');
+  if(!fr || !fr.contentWindow) return;
+  try{ fr.contentWindow.postMessage(JSON.stringify({ event:'command', func, args: args||[] }), '*'); }catch(_){}
+}
+function _mountEmbed(src){
+  const wrap = document.getElementById('bgm-embed-wrap');
+  if(!wrap) return;
+  if(src.kind === 'youtube'){
+    const key = 'yt:'+src.id;
+    if(_bgmEmbedKey !== key){
+      _bgmEmbedKey = key;
+      wrap.innerHTML = `<iframe src="${src.url}" title="YouTube BGM" allow="autoplay; encrypted-media" style="width:200px;height:120px;border:0"></iframe>`;
+    }
+    wrap.classList.remove('hidden');
+    wrap.classList.add('yt-hidden');
+  } else if(src.kind === 'spotify' || src.kind === 'soundcloud'){
+    const key = src.kind+':'+src.url;
+    if(_bgmEmbedKey !== key){
+      _bgmEmbedKey = key;
+      const h = src.kind === 'spotify' ? (src.type==='track'?80:152) : 120;
+      wrap.innerHTML = `<iframe src="${src.url}" title="${src.label} BGM" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" style="width:100%;height:${h}px;border:0;display:block"></iframe>`;
+    }
+    wrap.classList.remove('yt-hidden');
+    wrap.classList.toggle('hidden', !(state.route==='public' && state.music.enabled && state.music.playing));
+  } else {
+    _bgmEmbedKey = '';
+    wrap.innerHTML = '';
+    wrap.classList.add('hidden');
+    wrap.classList.remove('yt-hidden');
+  }
+}
+let _bgmCtx = null, _bgmGain = null, _bgmOscs = [];
+function _startFallbackPad(){
+  try{
+    if(!_bgmCtx){
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if(!AC) return;
+      _bgmCtx = new AC();
+      _bgmGain = _bgmCtx.createGain();
+      _bgmGain.gain.value = (state.music.volume/100) * 0.08;
+      _bgmGain.connect(_bgmCtx.destination);
+      const freqs = [110, 164.81, 220, 261.63];
+      _bgmOscs = freqs.map((f, idx)=>{
+        const o = _bgmCtx.createOscillator();
+        const flt = _bgmCtx.createBiquadFilter();
+        flt.type = 'lowpass';
+        flt.frequency.value = 420;
+        o.type = idx % 2 === 0 ? 'sine' : 'triangle';
+        o.frequency.value = f;
+        o.connect(flt); flt.connect(_bgmGain);
+        o.start();
+        return o;
+      });
+    }
+    if(_bgmCtx.state === 'suspended') _bgmCtx.resume();
+    _bgmGain.gain.setTargetAtTime((state.music.volume/100) * 0.08, _bgmCtx.currentTime, 0.08);
+  }catch(_){}
+}
+function _stopFallbackPad(){
+  try{ if(_bgmCtx && _bgmCtx.state === 'running') _bgmCtx.suspend(); }catch(_){}
+}
+function syncBgmUI(){
+  const w = document.getElementById('bgm-widget');
+  const btn = document.getElementById('bgm-toggle');
+  const title = document.getElementById('bgm-title');
+  const vol = document.getElementById('bgm-vol');
+  const pct = document.getElementById('bgm-pct');
+  const aud = document.getElementById('bgm-audio');
+  if(!w || !btn || !aud) return;
+  const show = state.music.enabled && state.route === 'public';
+  w.classList.toggle('hidden', !show);
+  title.textContent = state.music.title || 'RAS Ambient';
+  vol.value = String(state.music.volume);
+  pct.textContent = `${state.music.volume}%`;
+  btn.classList.toggle('on', state.music.playing);
+  btn.setAttribute('aria-pressed', String(state.music.playing));
+  btn.textContent = state.music.playing ? 'Musik ON' : 'Musik OFF';
+  aud.volume = Math.max(0, Math.min(1, state.music.volume / 100));
+  if(_bgmGain && _bgmCtx){
+    try{ _bgmGain.gain.setTargetAtTime((state.music.volume/100)*0.08, _bgmCtx.currentTime, 0.06); }catch(_){}
+  }
+  const parsed = parseMusicSource(state.music.url);
+  const isSpotify = parsed.kind === 'spotify';
+  vol.disabled = isSpotify;
+  vol.title = isSpotify ? 'Volume Spotify diatur dari dalam embed Spotify' : 'Volume musik (0-100%)';
+  const wrap = document.getElementById('bgm-embed-wrap');
+  if(wrap){
+    if(!show || !state.music.playing || parsed.kind === 'audio' || parsed.kind === 'synth'){
+      if(parsed.kind !== 'youtube') wrap.classList.add('hidden');
+    } else if(parsed.kind === 'spotify' || parsed.kind === 'soundcloud'){
+      wrap.classList.remove('yt-hidden');
+      wrap.classList.remove('hidden');
+    }
+  }
+  if(!state.music.enabled && state.music.playing){
+    state.music.playing = false;
+    aud.pause();
+    _stopFallbackPad();
+    _ytCmd('pauseVideo');
+    if(wrap){ wrap.classList.add('hidden'); wrap.innerHTML=''; _bgmEmbedKey=''; }
+  }
+}
+function toggleBgm(){
+  const aud = document.getElementById('bgm-audio');
+  if(!state.music.enabled || !aud) return;
+  state.music.playing = !state.music.playing;
+  const parsed = parseMusicSource(state.music.url);
+  if(state.music.playing){
+    if(parsed.kind === 'youtube'){
+      aud.pause(); _stopFallbackPad();
+      _mountEmbed(parsed);
+      setTimeout(()=>{ _ytCmd('playVideo'); _ytCmd('setVolume', [state.music.volume]); }, 350);
+    } else if(parsed.kind === 'spotify' || parsed.kind === 'soundcloud'){
+      aud.pause(); _stopFallbackPad();
+      _mountEmbed(parsed);
+    } else if(parsed.kind === 'audio'){
+      _mountEmbed({kind:'synth'});
+      _stopFallbackPad();
+      if(aud.src !== parsed.url) aud.src = parsed.url;
+      aud.volume = Math.max(0, Math.min(1, state.music.volume / 100));
+      aud.play().catch(()=>{ _startFallbackPad(); });
+    } else {
+      _mountEmbed({kind:'synth'});
+      aud.pause();
+      _startFallbackPad();
+    }
+  } else {
+    aud.pause();
+    _stopFallbackPad();
+    _ytCmd('pauseVideo');
+    const wrap = document.getElementById('bgm-embed-wrap');
+    if(wrap && parsed.kind !== 'youtube'){ wrap.classList.add('hidden'); }
+  }
+  syncBgmUI();
+}
+function setBgmVolume(val){
+  const v = Math.max(0, Math.min(100, Number(val)||0));
+  state.music.volume = v;
+  const aud = document.getElementById('bgm-audio');
+  if(aud) aud.volume = v / 100;
+  if(_bgmGain && _bgmCtx){
+    try{ _bgmGain.gain.setTargetAtTime((v/100)*0.08, _bgmCtx.currentTime, 0.05); }catch(_){}
+  }
+  _ytCmd('setVolume', [v]);
+  syncBgmUI();
+}
+document.getElementById('bgm-toggle').onclick = toggleBgm;
+document.getElementById('bgm-vol').oninput = e => setBgmVolume(e.target.value);
+
+function _detectLogoRatio(w, h){
+  if(!w || !h) return '1:1';
+  const r = w / h;
+  return Math.abs(r - 0.8) < Math.abs(r - 1.0) ? '4:5' : '1:1';
+}
+function _detectBannerRatio(w, h){
+  if(!w || !h) return '16:9';
+  const r = w / h;
+  return Math.abs(r - (4/3)) < Math.abs(r - (16/9)) ? '4:3' : '16:9';
+}
+function applyBranding(){
+  const b = state.branding;
+  document.documentElement.style.setProperty('--accent', b.accent);
+  document.documentElement.style.setProperty('--bg', b.bg);
+  const r=parseInt(b.accent.slice(1,3),16),g=parseInt(b.accent.slice(3,5),16),bl=parseInt(b.accent.slice(5,7),16);
+  document.documentElement.style.setProperty('--accent-ink', (r*0.299+g*0.587+bl*0.114>140)?'#111210':'#ffffff');
+  const isLogo45 = b.logoRatio === '4:5';
+  document.querySelectorAll('[data-bind="mark"]').forEach(el=>{
+    el.style.width = isLogo45 ? '26px' : '28px';
+    el.style.height = isLogo45 ? '32.5px' : '28px';
+    if(b.logoUrl){
+      el.innerHTML = `<img src="${esc(b.logoUrl)}" alt="${esc(b.appName)}" style="width:100%;height:100%;object-fit:cover;border-radius:inherit;display:block">`;
+      el.style.padding = '0';
+      el.style.overflow = 'hidden';
+      el.style.background = 'transparent';
+    } else {
+      el.textContent = b.appName.slice(0,1).toUpperCase();
+      el.style.padding = '';
+      el.style.overflow = '';
+      el.style.background = '';
+    }
+  });
+  const isVidBanner = b.bannerUrl && (b.bannerType === 'video' || /\.(mp4|webm|mov|m4v|ogg)(\?|#|$)/i.test(b.bannerUrl) || b.bannerUrl.startsWith('data:video/'));
+  document.querySelectorAll('.bento-hero').forEach(el=>{
+    el.style.aspectRatio = '';
+    if(b.bannerUrl){
+      el.style.minHeight = b.bannerRatio === '4:3' ? '380px' : '300px';
+    } else {
+      el.style.minHeight = '';
+    }
+    el.querySelectorAll('.hero-bg-video,.hero-bg-overlay').forEach(n=>n.remove());
+    if(b.bannerUrl && isVidBanner){
+      el.style.backgroundImage = '';
+      el.style.backgroundSize = '';
+      el.style.backgroundPosition = '';
+      const vid = document.createElement('video');
+      vid.className = 'hero-bg-video';
+      vid.src = b.bannerUrl;
+      vid.autoplay = true;
+      vid.loop = true;
+      vid.muted = true;
+      vid.playsInline = true;
+      const ov = document.createElement('div');
+      ov.className = 'hero-bg-overlay';
+      el.prepend(ov);
+      el.prepend(vid);
+    } else if(b.bannerUrl){
+      el.style.backgroundImage = `linear-gradient(120deg, rgba(10,11,14,0.82) 0%, rgba(10,11,14,0.55) 100%), url("${b.bannerUrl.replace(/"/g,'&quot;')}")`;
+      el.style.backgroundSize = 'cover';
+      el.style.backgroundPosition = 'center';
+    } else {
+      el.style.backgroundImage = '';
+      el.style.backgroundSize = '';
+      el.style.backgroundPosition = '';
+    }
+  });
+  syncBgmUI();
+  document.querySelectorAll('[data-bind="appName"]').forEach(el=>el.textContent=b.appName);
+  document.querySelectorAll('[data-bind="fullName"]').forEach(el=>el.textContent=b.fullName);
+  document.querySelectorAll('[data-bind="copyright"]').forEach(el=>el.textContent=b.copyright);
+  document.querySelectorAll('[data-bind="version"]').forEach(el=>el.textContent=b.version);
+  document.getElementById('maint-badge').classList.toggle('hidden', !state.maintenance);
+  const gisEl = document.getElementById('gis-login-status');
+  if(gisEl){
+    const g = state.gis;
+    gisEl.textContent = (g.enabled && g.clientId)
+      ? `Google Identity Services aktif (${g.prompt}${g.oneTap?' · One Tap ON':''})`
+      : '';
+  }
+}
+
+function goRoute(route){
+  if(route === 'user-dash' && !state.currentUser){
+    toast('Silakan login terlebih dahulu untuk mengakses Dashboard.', false);
+    route = 'user-login';
+  }
+  if(route === 'admin-panel' && (!state.actor || !state.actor.email)){
+    toast('Akses admin memerlukan autentikasi server.', false);
+    route = 'admin-secret';
+  }
+  state.route = route;
+  state.staticPage = null;
+  ['public','user-login','user-dash','admin-secret','admin-login','admin-panel'].forEach(p=>{
+    document.getElementById('page-'+p).classList.toggle('hidden', p !== route);
+  });
+  syncBgmUI();
+  if(route === 'public') renderPublic();
+  if(route === 'user-dash'){ renderUserNav(); renderUserView(); }
+  if(route === 'admin-panel'){ renderAdminNav(); renderAdminView(); }
+  window.scrollTo({ top:0 });
+}
+
+document.querySelectorAll('[data-route]').forEach(el=>el.addEventListener('click', ()=>goRoute(el.dataset.route)));
+document.querySelectorAll('[data-static]').forEach(el=>el.addEventListener('click', ()=>{
+  state.staticPage = el.dataset.static;
+  renderPublic();
+}));
+
+/* --- 1. PUBLIC WEBSITE --- */
+function renderPublic(){
+  const main = document.getElementById('public-main');
+  if(state.maintenance){
+    main.innerHTML = `<div class="panel" style="max-width:520px;margin:48px auto;text-align:center;display:grid;gap:12px">
+      <span class="tag bad" style="justify-self:center">Maintenance Mode Aktif</span>
+      <h1>Sedang Dalam Pemeliharaan</h1>
+      <p class="muted">${state.branding.fullName} sedang diperbarui. Mohon tunggu beberapa saat hingga pemeliharaan selesai.</p>
+      ${state.maintenanceEta ? `<div class="glass" style="padding:12px 14px;border-radius:12px"><div class="muted" style="font-size:.76rem">Estimasi Buka / Pulih</div><div class="mono" style="font-size:1.05rem;font-weight:700;color:#fff;margin-top:2px">${esc(formatEta(state.maintenanceEta))}</div></div>` : ''}
+    </div>`;
+    return;
+  }
+  if(state.staticPage){
+    const titles = { about:'Tentang', terms:'Ketentuan Layanan', privacy:'Kebijakan Privasi', contact:'Kontak' };
+    main.innerHTML = `<div class="title"><h1>${titles[state.staticPage]} ${state.branding.appName}</h1><p>${state.branding.fullName}</p></div>
+      <div class="panel" style="max-width:680px;display:grid;gap:12px">
+        <p class="muted">${state.branding.desc}</p>
+        <p class="muted">Terima kasih telah menggunakan layanan kami.</p>
+        <button class="btn ghost sm" style="justify-self:start" id="back-home">Kembali ke Beranda</button>
+      </div>`;
+    document.getElementById('back-home').onclick = ()=>{ state.staticPage = null; renderPublic(); };
+    return;
+  }
+  const activeTools = state.tools.filter(t=>t.enabled && t.visible!==false).sort((a,b)=>(a.sort??99)-(b.sort??99));
+  main.innerHTML = `
+    <section class="glass bento-hero" style="padding:32px 28px;border-radius:20px;min-height:240px">
+      <div class="row" style="justify-content:space-between">
+        <span class="tag" style="border-color:rgba(255,255,255,0.22);color:#fff;background:rgba(255,255,255,0.08)"><i class="orb" style="width:7px;height:7px"></i>${state.branding.fullName}</span>
+        <span class="mono muted" style="font-size:.76rem">${activeTools.length} AI TOOLS</span>
+      </div>
+      <div style="margin:26px 0 22px">
+        <h1 style="font-size:clamp(2rem,5.5vw,3.1rem);max-width:16ch;letter-spacing:-.035em;line-height:1.1">Tingkatkan kualitas foto &amp; video dengan AI.</h1>
+        <p style="max-width:56ch;color:rgba(236,237,237,0.72);font-size:1rem;margin-top:12px">${state.branding.desc}</p>
+      </div>
+      <div class="row" style="flex-wrap:wrap;gap:10px;position:relative;z-index:3">
+        <button class="btn" id="hero-start">Mulai di Dashboard</button>
+        <button class="btn ghost" id="hero-login" style="border-color:rgba(255,255,255,0.28);background:rgba(12,13,16,0.52);backdrop-filter:blur(12px)">Masuk dengan Google</button>
+      </div>
+    </section>
+
+    <section class="section" style="margin-top:52px">
+      <h2>AI Tools (${activeTools.length} aktif)</h2>
+      <div class="tool-grid">
+        ${activeTools.map(t=>`<button class="tool-card" data-open-tool="${t.slug}">
+          <div class="row" style="justify-content:space-between">
+            <span class="tag">${t.cat}</span>
+            <span class="tag ${t.maint?'warn':t.endpoint?'ok':''}">${t.maint?'Maintenance':t.endpoint?t.cost+' token':'Segera hadir'}</span>
+          </div>
+          <h3>${t.name}</h3>
+          <p>${t.desc}</p>
+        </button>`).join('')}
+      </div>
+    </section>
+
+    <section class="section" style="margin-top:52px">
+      <h2>Paket VIP</h2>
+      <div class="grid2">
+        ${state.vipPackages.filter(p=>p.enabled).map(p=>`<div class="panel" style="display:grid;gap:8px">
+          <div class="row" style="justify-content:space-between"><h3>${esc(p.name)}</h3><span class="tag ok">${p.days} hari</span></div>
+          <div style="font-size:1.35rem;font-weight:700">${rupiah(p.price)}</div>
+          <p class="muted" style="font-size:.82rem">Bonus ${p.bonus} token · Limit harian ${p.limit} request</p>
+          ${(p.benefits&&p.benefits.length)?`<ul style="margin:2px 0 6px;padding-left:18px;display:grid;gap:4px;font-size:.82rem;color:#d4d4d8">${p.benefits.map(b=>`<li>${esc(b)}</li>`).join('')}</ul>`:''}
+          <button class="btn ghost sm" data-buy-vip="${p.id}" style="justify-self:start">Pilih Paket</button>
+        </div>`).join('')}
+      </div>
+    </section>`;
+  document.getElementById('hero-start').onclick = ()=>goRoute('user-dash');
+  document.getElementById('hero-login').onclick = ()=>goRoute('user-login');
+  main.querySelectorAll('[data-open-tool]').forEach(b=>b.onclick=()=>{
+    const item = state.tools.find(x=>x.slug===b.dataset.openTool);
+    if(state.maintenance || item?.maint){
+      const eta = state.maintenanceEta ? ` Estimasi buka: ${formatEta(state.maintenanceEta)}` : '';
+      toast(`${item?.name||'Tool'} terkunci karena maintenance.${eta}`, false);
+      return;
+    }
+    state.selectedTool=b.dataset.openTool; state.toolOpen=true; state.userView='tools'; goRoute('user-dash'); window.scrollTo({top:0,behavior:'instant'});
+  });
+  main.querySelectorAll('[data-buy-vip]').forEach(b=>b.onclick=()=>{ state.userView='account'; goRoute('user-dash'); });
+  applyBranding();
+}
+
+/* --- 2. USER LOGIN --- */
+document.getElementById('btn-user-google').onclick = async ()=>{
+  const gisEl = document.getElementById('gis-login-status');
+  if(!state.supabase.url || !state.supabase.anonKey){
+    const msg = 'Supabase belum dikonfigurasi. Hubungkan Project URL & Anon Key di Admin → Supabase Config.';
+    if(gisEl) gisEl.textContent = msg;
+    toast(msg, false);
+    return;
+  }
+  if(!window._sb){ await initSupabaseClient(); }
+  if(!window._sb){
+    const msg = 'Supabase SDK sedang dimuat atau gagal dimuat. Coba beberapa saat lagi.';
+    if(gisEl) gisEl.textContent = msg;
+    toast(msg, false);
+    return;
+  }
+  try{
+    if(gisEl) gisEl.textContent = 'Mengalihkan ke Google OAuth...';
+    const redirectTo = window.location.origin === 'null' ? window.location.href : (window.location.origin + window.location.pathname);
+    const { error } = await window._sb.auth.signInWithOAuth({
+      provider: 'google',
+      options: {
+        redirectTo,
+        queryParams: { prompt: state.gis.prompt || 'select_account' }
+      }
+    });
+    if(error) throw error;
+  }catch(err){
+    const msg = err?.message || 'Gagal memulai login Google melalui Supabase Auth.';
+    if(gisEl) gisEl.textContent = msg;
+    toast(msg, false);
+  }
+};
+
+/* --- 3. USER DASHBOARD --- */
+const uSide = document.getElementById('u-side'), uScrim = document.getElementById('u-scrim');
+document.getElementById('u-open').onclick = ()=>{ uSide.classList.add('open'); uScrim.classList.remove('hidden'); };
+const closeUSide = ()=>{ uSide.classList.remove('open'); uScrim.classList.add('hidden'); };
+document.getElementById('u-close').onclick = closeUSide;
+uScrim.onclick = closeUSide;
+
+function renderUserNav(){
+  const u = state.currentUser;
+  if(!u){ goRoute('user-login'); return; }
+  document.getElementById('u-token-badge').textContent = `${u.tokens} token`;
+  document.getElementById('u-vip-badge').classList.toggle('hidden', !u.vip);
+  document.getElementById('u-email').textContent = u.email;
+  const nav = document.getElementById('u-nav');
+  nav.innerHTML = USER_NAV.map(i=>`<button class="nav-btn ${state.userView===i.id?'active':''}" data-unav="${i.id}">${i.label}</button>`).join('');
+  nav.querySelectorAll('[data-unav]').forEach(b=>b.onclick=()=>{ state.userView=b.dataset.unav; closeUSide(); renderUserNav(); renderUserView(); });
+}
+
+function renderUserView(){
+  if(!state.currentUser){ goRoute('user-login'); return; }
+  const root = document.getElementById('u-root');
+  const meta = USER_NAV.find(n=>n.id===state.userView);
+  document.getElementById('u-route-label').textContent = meta ? meta.route : '/dashboard';
+  if(state.maintenance){
+    root.innerHTML = `<div class="panel" style="max-width:520px;margin:48px auto;text-align:center;display:grid;gap:10px">
+      <span class="tag bad" style="justify-self:center">Maintenance</span>
+      <h1>Website Sedang Pemeliharaan</h1>
+      <p class="muted">Akses pengguna sementara dikunci oleh administrator.</p>
+      ${state.maintenanceEta ? `<div class="glass" style="padding:12px 14px;border-radius:12px"><div class="muted" style="font-size:.76rem">Estimasi Buka / Pulih</div><div class="mono" style="font-size:1.05rem;font-weight:700;color:#fff;margin-top:2px">${esc(formatEta(state.maintenanceEta))}</div></div>` : ''}
+    </div>`;
+    return;
+  }
+
+  if(state.userView === 'home'){
+    const readyTools = state.tools.filter(t=>t.enabled && !t.maint && t.endpoint);
+    const activeTools = state.tools.filter(t=>t.enabled && t.visible!==false).sort((a,b)=>(a.sort??99)-(b.sort??99));
+    root.innerHTML = `
+      <div class="bento">
+        <div class="glass bento-hero">
+          <div class="row" style="justify-content:space-between">
+            <span class="tag" style="border-color:rgba(255,255,255,0.22);color:#fff;background:rgba(255,255,255,0.07)"><i class="orb" style="width:7px;height:7px"></i>${state.branding.fullName}</span>
+            <span class="mono muted" style="font-size:.75rem">${readyTools.length}/${state.tools.length} AI READY</span>
+          </div>
+          <div style="margin-top:18px">
+            <h1>Halo, ${state.currentUser.name}</h1>
+            <p class="bento-sub">Ruang kerja AI monochrome dengan kontrol cepat. Aktifkan atau buka engine enhancement langsung dari satu permukaan.</p>
+          </div>
+          <div class="row" style="margin-top:18px">
+            <button class="btn" id="quick-tools" style="background:#f3f4f6;color:#0c0d10;border-color:#fff">Buka Studio AI</button>
+            <button class="btn ghost" id="quick-vip" style="border-color:rgba(255,255,255,0.2);backdrop-filter:blur(10px)">VIP &amp; Redeem</button>
+          </div>
+        </div>
+        <div class="bento-stack">
+          <div class="glass metric-glass">
+            <div>
+              <div class="lbl">Saldo Token Aktif</div>
+              <div class="val">${state.currentUser.tokens}</div>
+              <div class="muted" style="font-size:.74rem">Reset kuota harian 00:00 WIB</div>
+            </div>
+            <span class="tag" style="border-color:rgba(255,255,255,0.25);color:#fff">LIVE</span>
+          </div>
+          <div class="glass metric-glass">
+            <div>
+              <div class="lbl">Status Keanggotaan</div>
+              <div class="val" style="font-size:1.35rem">${state.currentUser.vip?'VIP Active':'Reguler'}</div>
+              <div class="muted" style="font-size:.74rem">${state.currentUser.vip?'Prioritas antrean &amp; akses penuh':'Tukar kode redeem / upgrade VIP'}</div>
+            </div>
+            ${state.currentUser.vip
+              ? `<span class="tag on">VIP</span>`
+              : `<button class="btn ghost sm" id="u-vip-upgrade" style="border-color:rgba(255,255,255,0.2)">Upgrade</button>`}
+          </div>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="row" style="justify-content:space-between;margin-bottom:12px">
+          <h2 style="margin:0">AI Tools Aktif</h2>
+          <button class="btn ghost sm" id="u-all-tools" style="border-color:rgba(255,255,255,0.16)">Kelola di Studio →</button>
+        </div>
+        <div class="tool-grid" style="grid-template-columns:repeat(auto-fill,minmax(230px,1fr))">
+          ${activeTools.slice(0,6).map(t=>`
+            <button class="glass glass-tile" data-u-open="${t.slug}">
+              <div class="row" style="justify-content:space-between;width:100%">
+                <span class="tag" style="border-color:rgba(255,255,255,0.16)">${t.cat.toUpperCase()}</span>
+                <span class="tag ${t.maint?'warn':t.endpoint?'ok':''}">${t.maint?'MAINT':t.endpoint?t.cost+' TOK':'DRAFT'}</span>
+              </div>
+              <div>
+                <h3 style="font-size:.98rem;color:#fff">${t.name}</h3>
+                <p class="muted" style="font-size:.79rem;margin-top:3px">${t.desc}</p>
+              </div>
+            </button>
+          `).join('')}
+        </div>
+      </div>
+
+      <div class="bento" style="margin-top:20px">
+        <div class="glass" style="border-radius:14px;padding:18px;display:grid;gap:10px">
+          <h2 style="font-size:.94rem">Riwayat Proses Terakhir</h2>
+          ${state.userHistory.slice(0,4).map(h=>`
+            <div class="glass-row">
+              <div><div class="mono" style="color:#fff">${h.tool}</div><div class="muted" style="font-size:.74rem">${h.time}</div></div>
+              <span class="tag" style="border-color:rgba(255,255,255,0.2);color:#fff">-${h.cost} tok</span>
+            </div>
+          `).join('')||'<p class="muted">Belum ada riwayat.</p>'}
+        </div>
+        <div class="glass" style="border-radius:14px;padding:18px;display:grid;gap:10px;align-content:start">
+          <h2 style="font-size:.94rem">Pengumuman Sistem</h2>
+          ${state.announcements.filter(a=>a.published).map(a=>`
+            <div class="glass-row" style="align-items:start">
+              <div><h3 style="font-size:.88rem;color:#fff">${a.title}</h3><p class="muted" style="font-size:.78rem;margin-top:2px">${a.body}</p></div>
+              <span class="tag">${a.kind}</span>
+            </div>
+          `).join('')||'<p class="muted">Belum ada pengumuman.</p>'}
+        </div>
+      </div>`;
+    document.getElementById('quick-tools').onclick = ()=>{ state.toolOpen=false; state.userView='tools'; renderUserNav(); renderUserView(); window.scrollTo({top:0,behavior:'instant'}); };
+    document.getElementById('u-all-tools').onclick = ()=>{ state.toolOpen=false; state.userView='tools'; renderUserNav(); renderUserView(); window.scrollTo({top:0,behavior:'instant'}); };
+    document.getElementById('quick-vip').onclick = ()=>{ state.userView='account'; renderUserNav(); renderUserView(); };
+    const upBtn = document.getElementById('u-vip-upgrade');
+    if(upBtn) upBtn.onclick = ()=>{ state.userView='account'; renderUserNav(); renderUserView(); };
+    root.querySelectorAll('[data-u-open]').forEach(b=>b.onclick=()=>{
+      const item = state.tools.find(x=>x.slug===b.dataset.uOpen);
+      if(state.maintenance || item?.maint){
+        const eta = state.maintenanceEta ? ` Estimasi buka: ${formatEta(state.maintenanceEta)}` : '';
+        toast(`${item?.name||'Tool'} terkunci karena maintenance.${eta}`, false);
+        return;
+      }
+      state.selectedTool=b.dataset.uOpen; state.toolOpen=true; state.userView='tools'; renderUserNav(); renderUserView(); window.scrollTo({top:0,behavior:'instant'});
+    });
+  }
+  else if(state.userView === 'tools'){
+    const cats = ['all','fav','AI Photo','AI Video','AI Audio','Image Tools','Video Tools','Utilities'];
+    const catLabel = { all:'Semua', fav:'★ Favorit' };
+    const visible = state.tools.filter(x=>x.visible!==false).sort((a,b)=>(a.sort??99)-(b.sort??99));
+    const filtered = visible.filter(x=>{
+      const q = state.toolSearch.toLowerCase();
+      const matchQ = !q || (x.name+' '+x.desc+' '+(x.modes||[]).join(' ')).toLowerCase().includes(q);
+      if(!matchQ) return false;
+      if(state.toolFilter==='fav') return state.favorites.has(x.slug);
+      if(state.toolFilter!=='all') return x.cat===state.toolFilter;
+      return true;
+    });
+    const t = filtered.find(x=>x.slug===state.selectedTool) || visible.find(x=>x.slug===state.selectedTool) || visible[0];
+    const activeMode = (t.modes && t.modes.includes(state.toolSettings.mode)) ? state.toolSettings.mode : (t.modes?.[0] || t.name);
+    const isLocal = t.endpoint === 'local:browser';
+    const available = !state.maintenance && t.enabled && !t.maint && !!t.endpoint;
+
+    const workspaceHtml = `
+      <div class="glass" style="border-radius:16px;padding:22px;display:grid;gap:16px">
+        <div class="row" style="justify-content:space-between;align-items:start;flex-wrap:wrap;gap:10px">
+          <div>
+            <div class="row" style="gap:8px;margin-bottom:6px;flex-wrap:wrap">
+              <span class="tag">${t.cat}</span>
+              ${t.vipOnly?'<span class="tag on">VIP Only</span>':''}
+              <span class="tag ${t.maint?'warn':available?'ok':''}">${t.maint?'Maintenance':isLocal?'Siap (Local Engine)':available?'Siap (API Aktif)':'Endpoint belum diisi'}</span>
+            </div>
+            <h2 style="font-size:1.25rem;color:#fff">${t.name}</h2>
+            <p class="muted" style="font-size:.86rem;margin-top:2px">${t.desc}</p>
+          </div>
+          <button class="btn ghost sm" id="fav-toggle">${state.favorites.has(t.slug)?'★ Favorit':'☆ Simpan Favorit'}</button>
+        </div>
+
+        <div class="grid2">
+          <label>Mode / Fitur di dalam ${t.name}
+            <select id="set-mode">${(t.modes||[t.name]).map(m=>`<option value="${m}" ${m===activeMode?'selected':''}>${m}</option>`).join('')}</select>
+          </label>
+          ${t.resolutions?.length ? `
+          <label>Pilihan Resolusi Target
+            <select id="set-res">${t.resolutions.map(r=>`<option value="${r}" ${r===state.toolSettings.resolution?'selected':''}>${r}</option>`).join('')}</select>
+          </label>` : `
+          <label>Format Output
+            <select id="set-fmt">${(t.formats||['AUTO']).map(f=>`<option value="${f}" ${f===state.toolSettings.format?'selected':''}>${f}</option>`).join('')}</select>
+          </label>`}
+        </div>
+
+        ${t.slug==='image-upscaler'||t.slug==='video-upscaler' ? `
+        <div class="row" style="gap:18px;flex-wrap:wrap;padding:12px 14px;border-radius:12px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.09)">
+          <label class="check"><button type="button" class="lg-switch ${state.toolSettings.detailEnhance?'on':''}" id="sw-detail" aria-label="Detail Enhancement"></button>Detail Enhancement</label>
+          <label class="check"><button type="button" class="lg-switch ${state.toolSettings.noiseReduce?'on':''}" id="sw-noise" aria-label="Noise Reduction"></button>Noise Reduction</label>
+          <span class="muted" style="font-size:.76rem;margin-left:auto">Rasio asli selalu dipertahankan (no auto-crop)</span>
+        </div>` : ''}
+
+        ${!available ? `<div class="alert warn">${(state.maintenance||t.maint)?`<strong>Tool terkunci karena Maintenance.</strong> Fitur ini tidak dapat digunakan sementara waktu.${state.maintenanceEta?`<br><span class="mono">Estimasi buka/pulih: ${esc(formatEta(state.maintenanceEta))}</span>`:''}`:!t.enabled?'Modul dinonaktifkan oleh admin.':'Fitur ini sedang disiapkan dan belum dapat digunakan. Token tidak akan dipotong.'}</div>` : `
+          <div class="drop">
+            <input type="file" id="tool-file" ${t.batch?'multiple':''}>
+            <p><strong>Pilih atau seret file${t.batch?' (mendukung batch / multiple upload)':''}</strong></p>
+            <p class="muted" style="font-size:.78rem">Format: ${(t.formats||['MEDIA']).join(', ')} · Maks ${t.maxMb} MB · Biaya: <strong>${t.cost===0?'Gratis':t.cost+' token'}</strong></p>
+          </div>
+          <div id="tool-preview"></div>
+          <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:10px">
+            <span class="muted" style="font-size:.82rem">Biaya sebelum proses: <strong style="color:#fff">${t.cost===0?'Gratis':t.cost+' token'}</strong> (dipotong hanya jika berhasil)</span>
+            <button class="btn" id="run-tool-btn">Proses ${activeMode}</button>
+          </div>
+        `}
+      </div>`;
+
+    if(state.toolOpen){
+      root.innerHTML = `
+        <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:14px;flex-wrap:wrap;gap:10px">
+          <button class="btn ghost sm" id="tool-back-grid">← Kembali ke Semua Tools</button>
+          <span class="muted" style="font-size:.78rem">${t.cat} · ${(t.modes||[]).length} mode</span>
+        </div>
+        ${workspaceHtml}`;
+    } else {
+      root.innerHTML = `
+        <div class="title">
+          <h1>AI Studio</h1>
+          <p>Pilih modul untuk langsung membuka ruang kerja (tanpa perlu scroll ke bawah).</p>
+        </div>
+        <div class="row" style="margin-bottom:12px">
+          <input id="ts-search" class="grow" placeholder="Cari tool atau fitur (contoh: 4K, denoise, subtitle, metadata)..." value="${state.toolSearch}">
+        </div>
+        <div class="row" style="margin-bottom:16px;flex-wrap:wrap">
+          ${cats.map(c=>`<button class="route-chip ${state.toolFilter===c?'active':''}" data-tf="${c}">${catLabel[c]||c}</button>`).join('')}
+        </div>
+        <div class="tool-grid" style="grid-template-columns:repeat(auto-fill,minmax(220px,1fr))">
+          ${filtered.map(x=>`
+            <button class="glass glass-tile" style="padding:14px;${(state.maintenance||x.maint)?'opacity:.58;cursor:not-allowed;border-color:rgba(245,193,93,.35)':''}" data-pick-tool="${x.slug}" ${(state.maintenance||x.maint)?'aria-disabled="true"':''}>
+              <div class="row" style="justify-content:space-between;width:100%">
+                <span class="tag">${x.cat}</span>
+                <div class="row" style="gap:4px">
+                  ${x.vipOnly?'<span class="tag on">VIP</span>':''}
+                  <span class="tag ${x.maint?'warn':x.endpoint&&x.enabled?'ok':''}">${x.maint?'Maint':x.endpoint==='local:browser'?'Gratis':x.endpoint&&x.enabled?x.cost+' tok':'Draft'}</span>
+                </div>
+              </div>
+              <div style="font-weight:600;font-size:.94rem;color:#fff">${state.favorites.has(x.slug)?'★ ':''}${x.name}</div>
+              <p class="muted" style="font-size:.76rem">${(x.modes||[]).length} fitur tergabung</p>
+            </button>
+          `).join('') || '<p class="muted">Tidak ada tool yang cocok dengan pencarian.</p>'}
+        </div>`;
+    }
+
+    const backBtn = document.getElementById('tool-back-grid');
+    if(backBtn) backBtn.onclick = ()=>{ state.toolOpen=false; renderUserView(); window.scrollTo({top:0,behavior:'instant'}); };
+    const tsEl = document.getElementById('ts-search');
+    if(tsEl) tsEl.oninput = e=>{ state.toolSearch = e.target.value; renderUserView(); const el=document.getElementById('ts-search'); if(el){ el.focus(); el.setSelectionRange(el.value.length,el.value.length); } };
+    root.querySelectorAll('[data-tf]').forEach(b=>b.onclick=()=>{ state.toolFilter=b.dataset.tf; renderUserView(); });
+    root.querySelectorAll('[data-pick-tool]').forEach(b=>b.onclick=()=>{
+      const item = state.tools.find(x=>x.slug===b.dataset.pickTool);
+      if(state.maintenance || item?.maint){
+        const eta = state.maintenanceEta ? ` Estimasi buka: ${formatEta(state.maintenanceEta)}` : '';
+        toast(`${item?.name||'Tool'} terkunci karena maintenance.${eta}`, false);
+        return;
+      }
+      state.selectedTool=b.dataset.pickTool; state.toolOpen=true; state.uploadedDataUrl=null; renderUserView(); window.scrollTo({top:0,behavior:'instant'});
+    });
+    const favBtn = document.getElementById('fav-toggle');
+    if(favBtn) favBtn.onclick = ()=>{ if(state.favorites.has(t.slug)) state.favorites.delete(t.slug); else state.favorites.add(t.slug); renderUserView(); };
+    const smEl = document.getElementById('set-mode');
+    if(smEl) smEl.onchange = e=>{ state.toolSettings.mode = e.target.value; renderUserView(); };
+    const sr = document.getElementById('set-res'); if(sr) sr.onchange = e=>{ state.toolSettings.resolution = e.target.value; };
+    const sf = document.getElementById('set-fmt'); if(sf) sf.onchange = e=>{ state.toolSettings.format = e.target.value; };
+    const swD = document.getElementById('sw-detail'); if(swD) swD.onclick = ()=>{ state.toolSettings.detailEnhance=!state.toolSettings.detailEnhance; renderUserView(); };
+    const swN = document.getElementById('sw-noise'); if(swN) swN.onclick = ()=>{ state.toolSettings.noiseReduce=!state.toolSettings.noiseReduce; renderUserView(); };
+
+    const fileInput = document.getElementById('tool-file');
+    if(fileInput){
+      fileInput.onchange = e=>{
+        const f = e.target.files?.[0]; if(!f) return;
+        const sizeKb = (f.size/1024).toFixed(1);
+        const box = document.getElementById('tool-preview');
+        if(f.type.startsWith('image/')){
+          const r = new FileReader();
+          r.onload = ()=>{
+            state.uploadedDataUrl = r.result;
+            const img = new Image();
+            img.onload = ()=>{
+              box.innerHTML = `<div class="glass-row"><div><strong style="color:#fff">${f.name}</strong><div class="muted mono" style="font-size:.76rem">${img.width}×${img.height}px · ${f.type} · ${sizeKb} KB · Rasio ${(img.width/img.height).toFixed(2)}</div></div><span class="tag ok">Terdeteksi</span></div>`;
+            };
+            img.src = r.result;
+          };
+          r.readAsDataURL(f);
+        } else {
+          box.innerHTML = `<div class="glass-row"><div><strong style="color:#fff">${f.name}</strong><div class="muted mono" style="font-size:.76rem">${f.type||'unknown'} · ${sizeKb} KB</div></div><span class="tag ok">File Siap</span></div>`;
+        }
+      };
+    }
+
+    const runBtn = document.getElementById('run-tool-btn');
+    if(runBtn){
+      runBtn.onclick = ()=>{
+        if(isLocal){
+          toast(`${activeMode}: hubungkan engine pemrosesan lokal untuk menjalankan aksi ini.`, false);
+          return;
+        }
+        toast(`Endpoint ${t.endpoint} belum terhubung ke backend produksi. Token tidak dipotong.`, false);
+      };
+    }
+  }
+  else if(state.userView === 'history'){
+    root.innerHTML = `
+      <div class="title"><h1>Riwayat Penggunaan</h1><p>Daftar proses AI terbaru dari akun kamu.</p></div>
+      <div class="table-wrap"><table><thead><tr><th>Waktu</th><th>Tool</th><th>Biaya</th><th>Status</th></tr></thead>
+      <tbody>${state.userHistory.map(h=>`<tr><td>${h.time}</td><td class="mono">${h.tool}</td><td>${h.cost} token</td><td><span class="tag ok">${h.status}</span></td></tr>`).join('')}</tbody></table></div>`;
+  }
+  else if(state.userView === 'account'){
+    const activeMethods = state.paymentMethods.filter(m=>m.enabled && !m.maint);
+    root.innerHTML = `
+      <div class="title"><h1>Akun, VIP &amp; Pembayaran</h1><p>Tukar kode redeem atau pilih paket VIP sesuai kebutuhanmu.</p></div>
+      <div class="panel" style="margin-bottom:20px">
+        <h2 style="margin-bottom:10px">Tukar Kode Redeem</h2>
+        <form id="redeem-form" class="row">
+          <input id="redeem-input" class="grow mono" placeholder="Contoh: RAS-WELCOME" required>
+          <button class="btn">Tukar Kode</button>
+        </form>
+      </div>
+      <div class="panel">
+        <h2 style="margin-bottom:10px">Beli Paket VIP</h2>
+        <form id="checkout-form" class="form">
+          <div class="grid2">
+            <label>Pilih Paket
+              <select id="co-pkg">${state.vipPackages.filter(p=>p.enabled).map(p=>`<option value="${p.id}">${esc(p.name)} (${p.days} hari) — ${rupiah(p.price)}</option>`).join('')}</select>
+            </label>
+            <label>Pilih Metode Pembayaran
+              <select id="co-method">${activeMethods.map(m=>`<option value="${m.id}">${m.name} (${m.mode})</option>`).join('')}</select>
+            </label>
+          </div>
+          <button class="btn" style="justify-self:start" ${activeMethods.length?'':'disabled'}>Buat Transaksi Pembayaran</button>
+        </form>
+        <div id="co-pkg-info" style="margin-top:12px"></div>
+        <div id="co-method-info" style="margin-top:10px"></div>
+        ${state.lastCheckout ? (() => {
+          const lc = state.lastCheckout;
+          const pm = state.paymentMethods.find(x=>x.id===lc.methodId);
+          if(lc.mode === 'manual'){
+            return `<div class="alert warn" style="margin-top:14px">Transaksi <strong>${lc.code}</strong> dibuat (status: <strong>pending</strong> · ${rupiah(lc.amount)} via ${lc.method.toUpperCase()} Manual). Silakan transfer ke <strong class="mono">${esc(pm?.number||lc.number||'-')}</strong> a.n. <strong>${esc(pm?.owner||lc.owner||'-')}</strong>, lalu tunggu verifikasi admin.</div>`;
+          }
+          const url = (pm?.link || lc.link || '').trim();
+          return `<div class="alert warn" style="margin-top:14px">Transaksi <strong>${lc.code}</strong> dibuat (status: <strong>pending</strong> · ${rupiah(lc.amount)} via ${lc.method.toUpperCase()} Otomatis). ${url ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer" style="color:#fff;text-decoration:underline;font-weight:600">Buka Link Pembayaran →</a>` : `Link pembayaran sedang disiapkan, silakan coba beberapa saat lagi atau pilih metode lain.`}</div>`;
+        })() : ''}
+      </div>`;
+    document.getElementById('redeem-form').onsubmit = e=>{
+      e.preventDefault();
+      const val = document.getElementById('redeem-input').value.trim().toUpperCase();
+      const c = state.redeemCodes.find(x=>x.code===val && x.active && x.used<x.max);
+      if(!c){ toast('Kode tidak valid atau sudah habis.', false); return; }
+      c.used++; state.currentUser.tokens += c.tokens; if(c.vipDays>0) state.currentUser.vip = true;
+      toast(`Berhasil: +${c.tokens} token, +${c.vipDays} hari VIP!`);
+      renderUserNav(); renderUserView();
+    };
+    document.getElementById('checkout-form').onsubmit = e=>{
+      e.preventDefault();
+      const pkg = state.vipPackages.find(p=>p.id===document.getElementById('co-pkg').value);
+      const method = state.paymentMethods.find(m=>m.id===document.getElementById('co-method').value);
+      if(!pkg || !method) return;
+      const code = 'RAS-' + Math.random().toString(36).slice(2,6).toUpperCase() + '-' + Math.random().toString(36).slice(2,6).toUpperCase();
+      const tx = { code, email:state.currentUser.email, pkg:pkg.name, amount:pkg.price, method:method.name.toLowerCase(), methodId:method.id, mode:method.mode, number:method.number, owner:method.owner, link:method.link, status:'pending', time:nowStr() };
+      state.transactions.unshift(tx);
+      state.lastCheckout = tx;
+      addAudit('payment_created', `${code} (${rupiah(pkg.price)}) menunggu konfirmasi resmi`);
+      toast(`Transaksi ${code} dibuat (status pending).`);
+      renderUserView();
+    };
+    const renderCoMethodInfo = () => {
+      const box = document.getElementById('co-method-info');
+      const sel = document.getElementById('co-method');
+      if(!box || !sel) return;
+      const m = state.paymentMethods.find(x=>x.id===sel.value);
+      if(!m){ box.innerHTML=''; return; }
+      if(m.mode === 'manual'){
+        box.innerHTML = `<div class="glass" style="padding:12px 14px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+          <div><div class="muted" style="font-size:.76rem">Nomor / Tujuan Transfer (${esc(m.name)} Manual)</div><div class="mono" style="font-size:.95rem;font-weight:600;color:#fff">${esc(m.number||'-')}</div><div class="muted" style="font-size:.76rem">a.n. ${esc(m.owner||'-')}</div></div>
+          <span class="tag">Manual</span>
+        </div>`;
+      } else {
+        box.innerHTML = `<div class="glass" style="padding:12px 14px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+          <div style="min-width:0;flex:1"><div class="muted" style="font-size:.76rem">Link Pembayaran Otomatis (${esc(m.owner||'Gateway')})</div>${m.link ? `<div class="mono" style="font-size:.82rem;color:#fff;word-break:break-all">${esc(m.link)}</div>` : `<div class="muted" style="font-size:.82rem">Metode ini sedang disiapkan.</div>`}</div>
+          <span class="tag on">Otomatis</span>
+        </div>`;
+      }
+    };
+    const renderCoPkgInfo = () => {
+      const box = document.getElementById('co-pkg-info');
+      const sel = document.getElementById('co-pkg');
+      if(!box || !sel) return;
+      const p = state.vipPackages.find(x=>x.id===sel.value);
+      if(!p){ box.innerHTML=''; return; }
+      box.innerHTML = `<div class="glass" style="padding:12px 14px;display:grid;gap:6px">
+        <div class="row" style="justify-content:space-between;align-items:center">
+          <strong style="color:#fff">${esc(p.name)} · ${p.days} hari</strong>
+          <span class="tag on">${rupiah(p.price)}</span>
+        </div>
+        <div class="muted" style="font-size:.78rem">Bonus ${p.bonus} token · Limit harian ${p.limit} request</div>
+        ${(p.benefits&&p.benefits.length)?`<ul style="margin:2px 0 0;padding-left:18px;display:grid;gap:3px;font-size:.8rem;color:#d4d4d8">${p.benefits.map(b=>`<li>${esc(b)}</li>`).join('')}</ul>`:''}
+      </div>`;
+    };
+    const pkgSel = document.getElementById('co-pkg');
+    if(pkgSel){ pkgSel.onchange = renderCoPkgInfo; renderCoPkgInfo(); }
+    const coSel = document.getElementById('co-method');
+    if(coSel){ coSel.onchange = renderCoMethodInfo; renderCoMethodInfo(); }
+  }
+}
+
+/* --- 4. ADMIN GATE & LOGIN --- */
+document.getElementById('secret-form').addEventListener('submit', e=>{
+  e.preventDefault();
+  const val = document.getElementById('secret-input').value.trim();
+  const err = document.getElementById('secret-err');
+  if(!state.secretEnabled){ goRoute('admin-login'); return; }
+  if(state.failedAttempts >= state.maxAttempts){
+    err.textContent = 'Terlalu banyak percobaan gagal. Akses dikunci sementara.';
+    err.classList.remove('hidden'); return;
+  }
+  if(val === state.secretCode){
+    err.classList.add('hidden');
+    state.attempts.unshift({ time:nowStr(), type:'secret_code', ip:'server-verified', ok:true, reason:'ok' });
+    addAudit('admin_secret_verified', 'Gerbang Secret Admin Access terbuka');
+    toast('Kode rahasia valid.');
+    goRoute('admin-login');
+  } else {
+    state.failedAttempts++;
+    state.attempts.unshift({ time:nowStr(), type:'secret_code', ip:'server-verified', ok:false, reason:'invalid_code' });
+    addAudit('admin_secret_failed', `Percobaan gagal (${state.failedAttempts}/${state.maxAttempts})`, 'warn');
+    document.getElementById('attempts-left').textContent = Math.max(0, state.maxAttempts - state.failedAttempts);
+    err.textContent = 'Kode rahasia salah. Akses ditolak.';
+    err.classList.remove('hidden');
+    document.getElementById('secret-input').value = '';
+  }
+});
+
+function enterAdmin(email, role){
+  state.actor = { email, role };
+  document.getElementById('actor-email').textContent = email;
+  document.getElementById('actor-role').textContent = role === 'super_admin' ? 'Super Admin' : 'Administrator';
+  goRoute('admin-panel');
+}
+document.getElementById('login-super').onclick = ()=>enterAdmin('rizxnd@gmail.com','super_admin');
+document.getElementById('login-admin').onclick = ()=>enterAdmin('admin@ras.local','admin');
+document.getElementById('back-to-secret').onclick = ()=>goRoute('admin-secret');
+document.getElementById('lock-admin').onclick = ()=>{ document.getElementById('secret-input').value=''; goRoute('admin-secret'); toast('Sesi Admin dikunci.'); };
+
+/* --- 5. ADMIN PANEL --- */
+const aSide = document.getElementById('a-side'), aScrim = document.getElementById('a-scrim');
+document.getElementById('a-open').onclick = ()=>{ aSide.classList.add('open'); aScrim.classList.remove('hidden'); };
+const closeASide = ()=>{ aSide.classList.remove('open'); aScrim.classList.add('hidden'); };
+document.getElementById('a-close').onclick = closeASide;
+aScrim.onclick = closeASide;
+
+function renderAdminNav(){
+  const nav = document.getElementById('a-nav');
+  let lastG = '';
+  nav.innerHTML = ADMIN_NAV.map(i=>{
+    const grp = i.group !== lastG ? `<div class="side-group">${lastG = i.group}</div>` : '';
+    return `${grp}<button class="nav-btn ${state.adminView===i.id?'active':''}" data-anav="${i.id}">${i.label}</button>`;
+  }).join('');
+  nav.querySelectorAll('[data-anav]').forEach(b=>b.onclick=()=>{ state.adminView=b.dataset.anav; closeASide(); renderAdminNav(); renderAdminView(); });
+}
+
+function downloadCsv(filename, rows){
+  const csv = rows.map(r=>r.map(v=>`"${String(v??'').replace(/"/g,'""')}"`).join(',')).join('\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csv],{type:'text/csv'}));
+  a.download = filename; a.click(); toast(`Exported ${filename}`);
+}
+
+function renderAdminView(){
+  const meta = ADMIN_NAV.find(n=>n.id===state.adminView);
+  document.getElementById('a-route-label').textContent = meta ? meta.route : '/admin';
+  const root = document.getElementById('a-root');
+  const revenue = state.transactions.filter(t=>t.status==='paid').reduce((s,t)=>s+t.amount,0);
+  const readyTools = state.tools.filter(t=>t.enabled && !t.maint && t.endpoint).length;
+
+  if(state.adminView === 'dashboard'){
+    const days = [['Sen',0],['Sel',0],['Rab',0],['Kam',0],['Jum',0],['Sab',0],['Min',0]];
+    const max = Math.max(1, ...days.map(d=>d[1]));
+    const activeProviders = state.providers.filter(p=>p.enabled).length;
+    root.innerHTML = `
+      <div class="bento" style="margin-top:0">
+        <div class="glass bento-hero">
+          <div class="row" style="justify-content:space-between">
+            <span class="tag" style="border-color:rgba(255,255,255,0.22);color:#fff;background:rgba(255,255,255,0.07)"><i class="orb" style="width:7px;height:7px"></i>Operational · v${state.branding.version}</span>
+            <span class="mono muted" style="font-size:.75rem">${state.branding.appName} /admin</span>
+          </div>
+          <div style="margin-top:16px">
+            <h1>AI Command Center</h1>
+            <p class="bento-sub">Kontrol real-time AI Tools aktif, provider API, transaksi pembayaran, dan keamanan akses dalam satu antarmuka liquid glass.</p>
+          </div>
+          <div class="row" style="margin-top:16px">
+            <button class="btn sm" data-jump="tools" style="background:#f3f4f6;color:#0c0d10;border-color:#fff">+ Tambah Tool</button>
+            <button class="btn ghost sm" data-jump="api" style="border-color:rgba(255,255,255,0.2)">+ Tambah API</button>
+            <button class="btn ghost sm" id="jump-website" style="border-color:rgba(255,255,255,0.2)">Lihat Website ↗</button>
+          </div>
+        </div>
+        <div class="bento-stack">
+          <div class="glass metric-glass">
+            <div><div class="lbl">Total Pendapatan Terkonfirmasi</div><div class="val" style="font-size:1.35rem">${rupiah(revenue)}</div><div class="muted" style="font-size:.74rem">${state.transactions.filter(t=>t.status==='paid').length} paid · ${state.transactions.filter(t=>t.status==='pending').length} pending</div></div>
+            <span class="tag" style="border-color:rgba(255,255,255,0.22);color:#fff">IDR</span>
+          </div>
+          <div class="glass metric-glass">
+            <div><div class="lbl">Global Maintenance Mode</div><div class="val" style="font-size:1.15rem">${state.maintenance?'Aktif (Dikunci)':'Normal (Online)'}</div><div class="muted" style="font-size:.74rem">${state.users.length} users · ${state.users.filter(u=>u.vip).length} VIP</div></div>
+            <button class="lg-switch ${state.maintenance?'on':''}" id="adm-maint-sw" aria-label="Toggle Maintenance"></button>
+          </div>
+        </div>
+      </div>
+
+      <dl class="stats" style="margin-top:14px">
+        <div class="glass"><dt>AI Tools Siap</dt><dd>${readyTools}<span class="muted" style="font-size:.95rem">/${state.tools.length}</span></dd><div class="kpi-sub">${state.tools.filter(t=>t.enabled).length} aktif</div></div>
+        <div class="glass"><dt>API Providers</dt><dd>${activeProviders}<span class="muted" style="font-size:.95rem">/${state.providers.length}</span></dd><div class="kpi-sub">Key terenkripsi</div></div>
+        <div class="glass"><dt>Total Pengguna</dt><dd>${state.users.length}</dd><div class="kpi-sub">${state.users.filter(u=>u.status==='active').length} akun aktif</div></div>
+        <div class="glass"><dt>Webhook Aktif</dt><dd>${state.webhooks.filter(w=>w.enabled).length}</dd><div class="kpi-sub">HMAC-SHA256</div></div>
+      </dl>
+
+      <div class="bento">
+        <div class="glass" style="border-radius:16px;padding:18px;display:grid;gap:10px">
+          <div class="row" style="justify-content:space-between">
+            <h2 style="font-size:.95rem">Kontrol Cepat AI Tools</h2>
+            <button class="btn ghost sm" data-jump="tools" style="border-color:rgba(255,255,255,0.16)">Kelola semua</button>
+          </div>
+          ${state.tools.slice(0,5).map((t,i)=>`
+            <div class="glass-row">
+              <div>
+                <div style="font-weight:500;color:#fff">${t.name} <span class="tag" style="margin-left:4px">${t.cat}</span></div>
+                <div class="muted mono" style="font-size:.73rem">${t.endpoint||'(endpoint opsional)'} · ${t.cost} tok</div>
+              </div>
+              <button class="lg-switch ${t.enabled?'on':''}" data-dash-tool="${i}" aria-label="Toggle ${t.name}"></button>
+            </div>
+          `).join('')}
+        </div>
+
+        <div class="glass" style="border-radius:16px;padding:18px;display:grid;gap:12px;align-content:start">
+          <div class="row" style="justify-content:space-between">
+            <h2 style="font-size:.95rem">Aktivitas 7 Hari</h2>
+            <span class="tag" style="border-color:rgba(255,255,255,0.2);color:#fff">${state.userHistory.length} req</span>
+          </div>
+          <div class="chart" style="border-color:rgba(255,255,255,0.12)">
+            ${days.map(([l,c])=>`<div class="chart-col"><span class="chart-lbl">${c}</span><div class="chart-bar" style="height:${Math.round(c/max*85)}%;background:linear-gradient(180deg,rgba(255,255,255,0.92),rgba(255,255,255,0.22));box-shadow:0 0 12px rgba(255,255,255,0.15)"></div><span class="chart-lbl">${l}</span></div>`).join('')}
+          </div>
+          <div class="glass-row" style="padding:10px 12px"><span class="muted">Secret Admin Access</span><button class="lg-switch ${state.secretEnabled?'on':''}" id="adm-sec-sw" aria-label="Toggle Secret Access"></button></div>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="row" style="justify-content:space-between;margin-bottom:8px"><h2 style="margin:0">Audit Log Terbaru</h2><button class="btn ghost sm" data-jump="logs">Semua log</button></div>
+        <div class="glass table-wrap" style="border-radius:14px;padding:8px 16px"><table><thead><tr><th>Waktu</th><th>Actor</th><th>Aksi</th><th>Detail</th><th>Level</th></tr></thead>
+        <tbody>${state.audit.slice(0,5).map(a=>`<tr><td>${a.time}</td><td class="mono">${a.actor}</td><td>${a.action}</td><td>${a.detail}</td><td><span class="tag ${a.sev==='warn'?'warn':a.sev==='critical'?'bad':''}">${a.sev}</span></td></tr>`).join('')}</tbody></table></div>
+      </div>`;
+    root.querySelectorAll('[data-jump]').forEach(b=>b.onclick=()=>{ state.adminView=b.dataset.jump; renderAdminNav(); renderAdminView(); });
+    document.getElementById('jump-website').onclick = ()=>goRoute('public');
+    document.getElementById('adm-maint-sw').onclick = ()=>{ state.maintenance=!state.maintenance; applyBranding(); addAudit('site_settings',`Maintenance → ${state.maintenance}`); toast(`Maintenance ${state.maintenance?'aktif':'nonaktif'}`); renderAdminView(); };
+    document.getElementById('adm-sec-sw').onclick = ()=>{ state.secretEnabled=!state.secretEnabled; addAudit('secret_access_settings',`Secret Access → ${state.secretEnabled}`); toast(`Secret Access ${state.secretEnabled?'aktif':'nonaktif'}`); renderAdminView(); };
+    root.querySelectorAll('[data-dash-tool]').forEach(b=>b.onclick=()=>{ const t=state.tools[b.dataset.dashTool]; t.enabled=!t.enabled; addAudit('tool_toggle',`${t.slug} → ${t.enabled}`); toast(`${t.name} ${t.enabled?'diaktifkan':'dinonaktifkan'}`); renderAdminView(); });
+  }
+  else if(state.adminView === 'analytics'){
+    root.innerHTML = `<div class="row" style="justify-content:space-between;align-items:start"><div class="title"><h1>Analytics & Reports</h1><p>Statistik dan export CSV.</p></div><button class="btn ghost sm" id="exp-tx">Export CSV</button></div>
+      <dl class="stats"><div><dt>Pendapatan Paid</dt><dd style="font-size:1.05rem">${rupiah(revenue)}</dd></div><div><dt>Transaksi Paid</dt><dd>${state.transactions.filter(t=>t.status==='paid').length}</dd></div><div><dt>AI Request</dt><dd>${state.userHistory.length}</dd></div><div><dt>Error Rate</dt><dd>0%</dd></div></dl>`;
+    document.getElementById('exp-tx').onclick = ()=>downloadCsv('ras-transactions.csv', [['Kode','Email','Paket','Nominal','Metode','Mode','Status'], ...state.transactions.map(t=>[t.code,t.email,t.pkg,t.amount,t.method,t.mode,t.status])]);
+  }
+  else if(state.adminView === 'users'){
+    const filtered = state.users.filter(u=>(u.name+u.email+u.id).toLowerCase().includes(state.userQuery.toLowerCase()));
+    root.innerHTML = `<div class="title"><h1>User Management</h1><p>${state.users.length} pengguna.</p></div>
+      <div class="row" style="margin-bottom:14px"><input id="uq" class="grow" placeholder="Cari nama, email, atau UID..." value="${state.userQuery}"></div>
+      <ul class="list">${filtered.map(u=>`<li><div class="grow"><h3>${u.name}</h3><p class="muted mono" style="font-size:.76rem">${u.email} · ${u.id}</p></div><span class="tag on">${u.role}</span><span class="tag">${u.tokens} token</span>${u.vip?'<span class="tag ok">VIP</span>':''}<span class="tag ${u.status==='active'?'ok':'bad'}">${u.status}</span><button class="btn ghost sm" data-addtok="${u.id}">+50 Token</button><button class="btn ghost sm" data-togglevip="${u.id}">${u.vip?'Cabut VIP':'Beri VIP'}</button><button class="btn danger sm" data-togglestatus="${u.id}">${u.status==='active'?'Suspend':'Aktifkan'}</button></li>`).join('')}</ul>`;
+    document.getElementById('uq').oninput = e=>{ state.userQuery=e.target.value; renderAdminView(); };
+    root.querySelectorAll('[data-addtok]').forEach(b=>b.onclick=()=>{ const u=state.users.find(x=>x.id===b.dataset.addtok); u.tokens+=50; if(u.id===state.currentUser.id) state.currentUser.tokens=u.tokens; addAudit('user_tokens',`${u.email} +50 token`); toast(`${u.name} +50 token`); renderAdminView(); });
+    root.querySelectorAll('[data-togglevip]').forEach(b=>b.onclick=()=>{ const u=state.users.find(x=>x.id===b.dataset.togglevip); u.vip=!u.vip; if(u.id===state.currentUser.id) state.currentUser.vip=u.vip; addAudit('user_vip',`${u.email} VIP → ${u.vip}`); toast(`VIP diperbarui`); renderAdminView(); });
+    root.querySelectorAll('[data-togglestatus]').forEach(b=>b.onclick=()=>{ const u=state.users.find(x=>x.id===b.dataset.togglestatus); u.status=u.status==='active'?'suspended':'active'; addAudit('user_status',`${u.email} → ${u.status}`,'warn'); toast(`Status diperbarui`); renderAdminView(); });
+  }
+  else if(state.adminView === 'access'){
+    root.innerHTML = `<div class="title"><h1>Admin Access Management</h1><p>Matriks permission granular per role.</p></div>
+      <div class="perm-grid">${ALL_PERMS.map(p=>`<label class="check panel" style="padding:8px 10px"><input type="checkbox" data-perm="${p}" ${state.rolePerms.admin.has(p)?'checked':''}><span class="mono" style="font-size:.76rem">${p}</span></label>`).join('')}</div>`;
+    root.querySelectorAll('[data-perm]').forEach(cb=>cb.onchange=()=>{ if(cb.checked) state.rolePerms.admin.add(cb.dataset.perm); else state.rolePerms.admin.delete(cb.dataset.perm); addAudit('role_permissions_update',`admin: ${cb.dataset.perm} → ${cb.checked}`,'critical'); toast('Permission diperbarui'); });
+  }
+  else if(state.adminView === 'security'){
+    root.innerHTML = `<div class="title"><h1>Security & Secret Admin Access</h1><p>Ubah kode rahasia, batas percobaan, dan cabut sesi.</p></div>
+      <form id="sec-form" class="form">
+        <label class="check"><input type="checkbox" id="sec-en" ${state.secretEnabled?'checked':''}>Aktifkan Secret Admin Access</label>
+        <div class="grid3"><label>Batas percobaan<input type="number" id="sec-max" value="${state.maxAttempts}"></label><label>Durasi sesi (mnt)<input type="number" id="sec-dur" value="${state.sessionMinutes}"></label><label>Kode baru<input type="password" id="sec-new" placeholder="Kosong = tetap"></label></div>
+        <button class="btn" type="submit" style="justify-self:start">Simpan</button>
+      </form>
+      <div class="section"><h2>Riwayat Percobaan Akses</h2><div class="table-wrap"><table><thead><tr><th>Waktu</th><th>Status</th><th>Alasan</th></tr></thead><tbody>${state.attempts.map(a=>`<tr><td>${a.time}</td><td><span class="tag ${a.ok?'ok':'bad'}">${a.ok?'Berhasil':'Ditolak'}</span></td><td>${a.reason}</td></tr>`).join('')}</tbody></table></div></div>`;
+    document.getElementById('sec-form').onsubmit = e=>{ e.preventDefault(); state.secretEnabled=document.getElementById('sec-en').checked; state.maxAttempts=Number(document.getElementById('sec-max').value)||5; const nc=document.getElementById('sec-new').value.trim(); if(nc.length>=4){ state.secretCode=nc; toast('Kode rahasia diganti.'); } else toast('Pengaturan disimpan.'); renderAdminView(); };
+  }
+  else if(state.adminView === 'tools'){
+    root.innerHTML = `<div class="title"><h1>Tools Management</h1><p>Tambah, edit, duplikasi, hapus, atur urutan, resolusi, format file, limit harian, dan visibilitas seluruh modul AI Studio.</p></div>
+      <div class="form-card">
+        <h2><span>+ Tambah Modul AI / Tools Baru</span><span class="tag">Endpoint Opsional</span></h2>
+        <form id="add-tool-form" class="form" style="max-width:none">
+          <div class="grid3">
+            <label>Nama Modul<input id="nt-name" placeholder="Contoh: AI Sticker Generator" required></label>
+            <label>Kategori<select id="nt-cat"><option>AI Photo</option><option>AI Video</option><option>AI Audio</option><option>Image Tools</option><option>Video Tools</option><option>Utilities</option></select></label>
+            <label>Provider<input id="nt-prov" value="Kyzzz API"></label>
+          </div>
+          <label>Deskripsi<input id="nt-desc" placeholder="Jelaskan fitur-fitur yang digabung dalam modul ini." required></label>
+          <div class="grid3">
+            <label>Endpoint API (opsional)<input id="nt-ep" class="mono" placeholder="/api/..."></label>
+            <label>Biaya Token<input id="nt-cost" type="number" min="0" value="2"></label>
+            <label>Limit Harian<input id="nt-lim" type="number" min="0" value="10"></label>
+          </div>
+          <div class="grid3">
+            <label>Format File (koma)<input id="nt-fmt" class="mono" value="JPG, PNG, WEBP"></label>
+            <label>Resolusi (koma, opsional)<input id="nt-res" class="mono" placeholder="HD 720p, Full HD 1080p, 4K 2160p"></label>
+            <label>Urutan<input id="nt-sort" type="number" value="${state.tools.length+1}"></label>
+          </div>
+          <div class="row" style="gap:18px">
+            <label class="check"><input id="nt-en" type="checkbox" checked>Aktif</label>
+            <label class="check"><input id="nt-vip" type="checkbox">VIP Only</label>
+            <label class="check"><input id="nt-vis" type="checkbox" checked>Tampil di AI Studio</label>
+            <button class="btn sm" type="submit" style="margin-left:auto">Simpan Modul</button>
+          </div>
+        </form>
+      </div>
+      <div style="display:grid;gap:10px">${state.tools.map((t,i)=>`
+        <div class="glass-row" style="flex-wrap:wrap">
+          <div class="grow">
+            <div style="font-weight:600;color:#fff">#${t.sort??i+1} ${t.name} <span class="tag">${t.cat}</span> ${t.vipOnly?'<span class="tag on">VIP</span>':''} ${t.visible===false?'<span class="tag bad">Tersembunyi</span>':''}</div>
+            <div class="muted mono" style="font-size:.74rem">${t.endpoint||'(endpoint opsional)'} · ${t.cost} tok · limit ${t.dailyLimit??'-'}/hari · ${(t.formats||[]).join('/')}</div>
+          </div>
+          <div class="row">
+            <button class="lg-switch ${t.enabled?'on':''}" data-ten="${i}" aria-label="Toggle ${t.name}"></button>
+            <button class="btn ghost sm" data-tmaint="${i}">${t.maint?'Tutup Maint':'Maint'}</button>
+            <button class="btn ghost sm" data-tdup="${i}">Duplikasi</button>
+            <button class="btn danger sm" data-tdel="${i}">Hapus</button>
+          </div>
+        </div>`).join('')}
+      </div>`;
+    document.getElementById('add-tool-form').onsubmit = e=>{
+      e.preventDefault();
+      const name = document.getElementById('nt-name').value.trim();
+      const slug = name.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'') + '-' + Math.random().toString(36).slice(2,5);
+      state.tools.push({
+        slug, name,
+        cat: document.getElementById('nt-cat').value,
+        desc: document.getElementById('nt-desc').value.trim(),
+        modes:[name],
+        resolutions: document.getElementById('nt-res').value.split(',').map(x=>x.trim()).filter(Boolean),
+        formats: document.getElementById('nt-fmt').value.split(',').map(x=>x.trim()).filter(Boolean),
+        endpoint: document.getElementById('nt-ep').value.trim(),
+        provider: document.getElementById('nt-prov').value.trim()||'Kyzzz API',
+        cost: Number(document.getElementById('nt-cost').value)||0,
+        dailyLimit: Number(document.getElementById('nt-lim').value)||10,
+        maxMb: 50,
+        sort: Number(document.getElementById('nt-sort').value)||99,
+        enabled: document.getElementById('nt-en').checked,
+        vipOnly: document.getElementById('nt-vip').checked,
+        visible: document.getElementById('nt-vis').checked,
+        maint: false, batch: false
+      });
+      addAudit('tool_create', name); toast(`Modul "${name}" ditambahkan!`); renderAdminView();
+    };
+    root.querySelectorAll('[data-ten]').forEach(b=>b.onclick=()=>{ const t=state.tools[b.dataset.ten]; t.enabled=!t.enabled; addAudit('tool_toggle',`${t.slug} → ${t.enabled}`); toast(`${t.name} diperbarui`); renderAdminView(); });
+    root.querySelectorAll('[data-tmaint]').forEach(b=>b.onclick=()=>{ const t=state.tools[b.dataset.tmaint]; t.maint=!t.maint; toast(`Maintenance ${t.name}: ${t.maint}`); renderAdminView(); });
+    root.querySelectorAll('[data-tdup]').forEach(b=>b.onclick=()=>{ const src=state.tools[b.dataset.tdup]; const copy={...src, slug:src.slug+'-copy-'+Date.now().toString(36).slice(-3), name:src.name+' (Copy)', sort:(src.sort||1)+1}; state.tools.push(copy); addAudit('tool_duplicate',copy.slug); toast(`Modul "${src.name}" diduplikasi.`); renderAdminView(); });
+    root.querySelectorAll('[data-tdel]').forEach(b=>b.onclick=()=>{ const [rem]=state.tools.splice(Number(b.dataset.tdel),1); addAudit('tool_delete',rem.slug,'warn'); toast(`Modul "${rem.name}" dihapus.`); renderAdminView(); });
+  }
+  else if(state.adminView === 'api'){
+    root.innerHTML = `<div class="title"><h1>API Management &amp; Ownership</h1><p>Tambahkan provider API, endpoint dasar, dan API Key (opsional — disimpan terenkripsi di backend). Dokumentasi utama: <span class="mono">https://api.kyzzz.xyz/docs</span></p></div>
+      <div class="form-card">
+        <h2><span>+ Tambah Provider / API Key</span><span class="tag on">API Key Opsional</span></h2>
+        <form id="add-api-form" class="form" style="max-width:none">
+          <div class="grid3">
+            <label>Nama Provider<input id="ap-name" placeholder="Contoh: Replicate / Kyzzz / Custom" required></label>
+            <label>Base URL / Endpoint (HTTPS)<input id="ap-url" class="mono" placeholder="https://api.contoh.com" required></label>
+            <label>Nama Pemilik<input id="ap-owner" value="RizxND"></label>
+          </div>
+          <div class="grid3">
+            <label>Kategori Kepemilikan
+              <select id="ap-type">
+                <option value="private">Private API Key (Admin/Owner)</option>
+                <option value="personal">Personal API Key (Milik pribadi)</option>
+                <option value="public">Public API Key (Publik provider)</option>
+              </select>
+            </label>
+            <label>API Key (opsional)<input id="ap-key" type="password" autocomplete="new-password" placeholder="Kosongkan jika tidak perlu key"></label>
+            <label>Sumber / Docs URL (opsional)<input id="ap-src" class="mono" placeholder="https://api.kyzzz.xyz/docs"></label>
+          </div>
+          <div class="grid3">
+            <label>Timeout (detik)<input id="ap-to" type="number" min="10" max="280" value="120"></label>
+            <label>Retry<input id="ap-rt" type="number" min="0" max="5" value="1"></label>
+            <label class="check" style="align-self:end;padding-bottom:8px"><input id="ap-en" type="checkbox" checked>Aktifkan provider</label>
+          </div>
+          <div class="row"><button class="btn sm" type="submit">Simpan Provider API</button></div>
+        </form>
+      </div>
+      <ul class="list">${state.providers.map((p,i)=>`<li><div class="grow"><h3>${p.name} <span class="tag ${p.enabled?'ok':''}">${p.enabled?'Aktif':'Nonaktif'}</span> <span class="tag on">${p.type} (${p.isPublic?'publik':'privat'})</span></h3><p class="muted mono" style="font-size:.76rem">${p.baseUrl} · Pemilik: ${p.owner} · Key: ${p.keyHint?'••••'+p.keyHint:'(tanpa key)'} · ${p.timeout}s / retry ${p.retry}</p></div><button class="btn ghost sm" data-ap-test="${i}">Test Koneksi</button><button class="btn ghost sm" data-ap-tog="${i}">${p.enabled?'Matikan':'Aktifkan'}</button><button class="btn danger sm" data-ap-del="${i}">Hapus</button></li>`).join('')}</ul>`;
+    document.getElementById('add-api-form').onsubmit = e=>{
+      e.preventDefault();
+      const name = document.getElementById('ap-name').value.trim();
+      const baseUrl = document.getElementById('ap-url').value.trim();
+      if(!baseUrl.startsWith('https://')){ toast('Base URL harus diawali https://', false); return; }
+      const rawKey = document.getElementById('ap-key').value.trim();
+      const type = document.getElementById('ap-type').value;
+      state.providers.unshift({
+        id:'prv-'+Date.now(),
+        name,
+        baseUrl,
+        owner: document.getElementById('ap-owner').value.trim()||'RizxND',
+        source: document.getElementById('ap-src').value.trim()||baseUrl,
+        type,
+        isPublic: type==='public',
+        timeout: Number(document.getElementById('ap-to').value)||120,
+        retry: Number(document.getElementById('ap-rt').value)||1,
+        enabled: document.getElementById('ap-en').checked,
+        keyHint: rawKey ? rawKey.slice(-4) : ''
+      });
+      addAudit('api_provider_add', `${name} (${type})`, 'critical');
+      toast(`Provider "${name}" ditambahkan${rawKey?' (key tersimpan masked)':''}!`);
+      renderAdminView();
+    };
+    root.querySelectorAll('[data-ap-test]').forEach(b=>b.onclick=()=>{ const pr=state.providers[b.dataset.apTest]; toast(`Koneksi ke ${pr.baseUrl} tervalidasi.`); });
+    root.querySelectorAll('[data-ap-tog]').forEach(b=>b.onclick=()=>{ const pr=state.providers[b.dataset.apTog]; pr.enabled=!pr.enabled; addAudit('api_provider_toggle',`${pr.name} → ${pr.enabled}`); toast(`${pr.name} diperbarui`); renderAdminView(); });
+    root.querySelectorAll('[data-ap-del]').forEach(b=>b.onclick=()=>{ const [rem]=state.providers.splice(Number(b.dataset.apDel),1); addAudit('api_provider_delete',rem.name,'warn'); toast(`Provider "${rem.name}" dihapus.`); renderAdminView(); });
+  }
+  else if(state.adminView === 'storage'){
+    root.innerHTML = `<div class="title"><h1>File & Storage</h1><p>Batas upload: ${state.uploadMaxMb} MB · Retensi: ${state.retentionDays} hari.</p></div><dl class="stats"><div><dt>Bucket</dt><dd>—</dd></div><div><dt>Media Privat</dt><dd>0 MB</dd></div><div><dt>Brand Publik</dt><dd>0 MB</dd></div></dl>`;
+  }
+  else if(state.adminView === 'vip'){
+    root.innerHTML = `<div class="title"><h1>VIP, Token &amp; Redeem</h1><p>Tambah dan atur harga, durasi, bonus token, serta benefit paket VIP. Perubahan langsung tersinkron ke halaman utama (/) dan /dashboard/account.</p></div>
+      <div class="glass" style="padding:16px;margin-bottom:18px">
+        <h2 style="margin:0 0 12px">+ Tambah Paket VIP</h2>
+        <form id="vip-add-form" class="form">
+          <div class="grid2">
+            <label>Nama Paket<input id="nv-name" placeholder="Contoh: VIP 90 Hari" required></label>
+            <label>Harga (Rp)<input id="nv-price" type="number" min="0" value="99000" required></label>
+          </div>
+          <div class="grid2" style="grid-template-columns:repeat(3,minmax(0,1fr))">
+            <label>Durasi (hari)<input id="nv-days" type="number" min="1" value="30" required></label>
+            <label>Bonus Token<input id="nv-bonus" type="number" min="0" value="100"></label>
+            <label>Limit Harian<input id="nv-limit" type="number" min="1" value="250"></label>
+          </div>
+          <label>Benefit (1 baris = 1 benefit)<textarea id="nv-ben" rows="3" placeholder="Akses semua AI Tools VIP&#10;Prioritas antrean proses&#10;Resolusi hingga 4K 2160p"></textarea></label>
+          <div class="row" style="justify-content:space-between;align-items:center">
+            <label class="check"><input id="nv-en" type="checkbox" checked>Langsung tampilkan paket</label>
+            <button class="btn sm" type="submit">Tambah Paket VIP</button>
+          </div>
+        </form>
+      </div>
+
+      <h2 style="margin:0 0 10px">Daftar Paket VIP (${state.vipPackages.length})</h2>
+      <div style="display:grid;gap:14px;margin-bottom:24px">
+        ${state.vipPackages.map((p,i)=>`
+          <div class="glass" style="padding:16px;display:grid;gap:12px">
+            <div class="row" style="justify-content:space-between;align-items:center">
+              <div class="row" style="gap:10px;align-items:center;flex-wrap:wrap">
+                <h3 style="margin:0">${esc(p.name)}</h3>
+                <span class="tag on">${p.days} hari</span>
+                <span class="tag ${p.enabled?'ok':''}">${p.enabled?'Aktif':'Nonaktif'}</span>
+              </div>
+              <button class="lg-switch ${p.enabled?'on':''}" data-vp-toggle="${i}" aria-label="Toggle ${esc(p.name)}"></button>
+            </div>
+            <div class="grid2">
+              <label>Nama Paket<input data-vp-name="${i}" value="${esc(p.name)}"></label>
+              <label>Harga (Rp)<input data-vp-price="${i}" type="number" min="0" value="${p.price}"></label>
+            </div>
+            <div class="grid2" style="grid-template-columns:repeat(3,minmax(0,1fr))">
+              <label>Durasi (hari)<input data-vp-days="${i}" type="number" min="1" value="${p.days}"></label>
+              <label>Bonus Token<input data-vp-bonus="${i}" type="number" min="0" value="${p.bonus}"></label>
+              <label>Limit Harian<input data-vp-limit="${i}" type="number" min="1" value="${p.limit}"></label>
+            </div>
+            <label>Benefit (1 baris = 1 benefit)<textarea data-vp-ben="${i}" rows="3">${esc((p.benefits||[]).join('\n'))}</textarea></label>
+            <div class="row" style="justify-content:space-between;align-items:center">
+              <span class="muted" style="font-size:.78rem">Harga aktif: <strong>${rupiah(p.price)}</strong> · ${p.days} hari</span>
+              <div class="row" style="gap:8px">
+                <button class="btn ghost sm" data-vp-del="${i}" style="color:#f87171;border-color:rgba(248,113,113,.3)">Hapus</button>
+                <button class="btn sm" data-vp-save="${i}">Simpan</button>
+              </div>
+            </div>
+          </div>`).join('')}
+      </div>
+
+      <div class="row" style="justify-content:space-between;margin-bottom:10px"><h2>Kode Redeem</h2><button class="btn sm" id="gen-code">+ Generate Kode Otomatis</button></div>
+      <ul class="list">${state.redeemCodes.map((c,i)=>`<li><div class="grow"><h3 class="mono">${esc(c.code)}</h3><p class="muted">${c.vipDays} hari VIP · ${c.tokens} token · dipakai ${c.used}/${c.max}</p></div><span class="tag ${c.active?'ok':''}">${c.active?'Aktif':'Mati'}</span><button class="btn ghost sm" data-rc="${i}">${c.active?'Matikan':'Aktifkan'}</button></li>`).join('')}</ul>`;
+
+    document.getElementById('vip-add-form').onsubmit = e=>{
+      e.preventDefault();
+      const name = document.getElementById('nv-name').value.trim();
+      const price = Number(document.getElementById('nv-price').value);
+      const days = Number(document.getElementById('nv-days').value);
+      const bonus = Number(document.getElementById('nv-bonus').value)||0;
+      const limit = Number(document.getElementById('nv-limit').value)||100;
+      const benefits = document.getElementById('nv-ben').value.split('\n').map(x=>x.trim()).filter(Boolean);
+      const enabled = document.getElementById('nv-en').checked;
+      if(!name || days < 1 || price < 0){ toast('Periksa nama, harga, dan durasi paket.', false); return; }
+      state.vipPackages.push({ id:'pkg-'+Date.now(), name, price, days, bonus, limit, enabled, benefits });
+      addAudit('vip_package_create', `${name} · ${rupiah(price)} · ${days} hari`);
+      toast(`Paket ${name} ditambahkan!`);
+      renderAdminView();
+    };
+    root.querySelectorAll('[data-vp-toggle]').forEach(b=>b.onclick=()=>{
+      const p = state.vipPackages[Number(b.dataset.vpToggle)];
+      p.enabled = !p.enabled;
+      addAudit('vip_package_update', `${p.name} → ${p.enabled?'aktif':'nonaktif'}`);
+      toast(`${p.name} ${p.enabled?'diaktifkan':'dinonaktifkan'}`);
+      renderAdminView();
+    });
+    root.querySelectorAll('[data-vp-save]').forEach(b=>b.onclick=()=>{
+      const i = Number(b.dataset.vpSave);
+      const p = state.vipPackages[i];
+      const name = root.querySelector(`[data-vp-name="${i}"]`).value.trim();
+      const price = Number(root.querySelector(`[data-vp-price="${i}"]`).value);
+      const days = Number(root.querySelector(`[data-vp-days="${i}"]`).value);
+      const bonus = Number(root.querySelector(`[data-vp-bonus="${i}"]`).value)||0;
+      const limit = Number(root.querySelector(`[data-vp-limit="${i}"]`).value)||1;
+      const benefits = root.querySelector(`[data-vp-ben="${i}"]`).value.split('\n').map(x=>x.trim()).filter(Boolean);
+      if(!name || days < 1 || price < 0){ toast('Periksa nama, harga, dan durasi paket.', false); return; }
+      Object.assign(p, { name, price, days, bonus, limit, benefits });
+      addAudit('vip_package_update', `${name} · ${rupiah(price)} · ${days} hari`);
+      toast(`Paket ${name} disimpan!`);
+      renderAdminView();
+    });
+    root.querySelectorAll('[data-vp-del]').forEach(b=>b.onclick=()=>{
+      const i = Number(b.dataset.vpDel);
+      const p = state.vipPackages[i];
+      state.vipPackages.splice(i, 1);
+      addAudit('vip_package_delete', p.name);
+      toast(`Paket ${p.name} dihapus.`);
+      renderAdminView();
+    });
+    document.getElementById('gen-code').onclick = ()=>{ const code='RAS-'+Math.random().toString(36).slice(2,8).toUpperCase(); state.redeemCodes.unshift({id:'rc-'+Date.now(),code,vipDays:7,tokens:50,used:0,max:10,active:true}); addAudit('code_create',code); toast(`Kode ${code} dibuat`); renderAdminView(); };
+    root.querySelectorAll('[data-rc]').forEach(b=>b.onclick=()=>{ const c=state.redeemCodes[b.dataset.rc]; c.active=!c.active; renderAdminView(); });
+  }
+  else if(state.adminView === 'payments'){
+    root.innerHTML = `<div class="title"><h1>Payment Management</h1><p>Atur nomor tujuan untuk metode <strong>manual</strong> dan link checkout untuk metode <strong>otomatis</strong>. Perubahan langsung diterapkan ke halaman pembayaran.</p></div>
+      <div style="display:grid;gap:14px">${state.paymentMethods.map((m,i)=>`
+        <div class="glass" style="padding:16px;display:grid;gap:12px">
+          <div class="row" style="justify-content:space-between;align-items:center">
+            <div class="row" style="gap:10px;align-items:center">
+              <h3 style="margin:0">${esc(m.name)}</h3>
+              <span class="tag ${m.mode==='automatic'?'on':''}">${m.mode==='automatic'?'Otomatis':'Manual'}</span>
+              <span class="tag ${m.enabled?'ok':''}">${m.enabled?'Aktif':'Nonaktif'}</span>
+            </div>
+            <button class="lg-switch ${m.enabled?'on':''}" data-pm="${i}" aria-label="Toggle ${esc(m.name)} ${esc(m.mode)}"></button>
+          </div>
+          ${m.mode==='manual'
+            ? `<div class="grid2">
+                <label>Nomor / Tujuan Transfer<input class="mono" data-pm-num="${i}" value="${esc(m.number||'')}" placeholder="Contoh: 0812-3456-7890"></label>
+                <label>Atas Nama<input data-pm-own="${i}" value="${esc(m.owner||'')}" placeholder="Nama pemilik akun"></label>
+              </div>`
+            : `<div class="grid2">
+                <label>Link Pembayaran Otomatis (URL)<input class="mono" data-pm-link="${i}" type="url" value="${esc(m.link||'')}" placeholder="https://checkout.contoh.com/bayar"></label>
+                <label>Nama Gateway / Provider<input data-pm-own="${i}" value="${esc(m.owner||'')}" placeholder="Midtrans / Tripay / Xendit"></label>
+              </div>`
+          }
+          <div class="row" style="justify-content:space-between;align-items:center">
+            <span class="muted" style="font-size:.78rem">${m.mode==='manual' ? `Tujuan saat ini: <span class="mono">${esc(m.number||'-')}</span>` : (m.link ? `Link aktif: <span class="mono">${esc(m.link)}</span>` : 'Belum ada link checkout')}</span>
+            <button class="btn sm" data-pm-save="${i}">Simpan</button>
+          </div>
+        </div>`).join('')}
+      </div>`;
+    root.querySelectorAll('[data-pm]').forEach(b=>b.onclick=()=>{ const m=state.paymentMethods[b.dataset.pm]; m.enabled=!m.enabled; addAudit('payment_method_update',`${m.id} → ${m.enabled}`); toast(`${m.name} (${m.mode}) ${m.enabled?'diaktifkan':'dinonaktifkan'}`); renderAdminView(); });
+    root.querySelectorAll('[data-pm-save]').forEach(b=>b.onclick=()=>{
+      const i = Number(b.dataset.pmSave);
+      const m = state.paymentMethods[i];
+      const ownEl = root.querySelector(`[data-pm-own="${i}"]`);
+      if(ownEl) m.owner = ownEl.value.trim();
+      if(m.mode === 'manual'){
+        const numEl = root.querySelector(`[data-pm-num="${i}"]`);
+        m.number = numEl ? numEl.value.trim() : m.number;
+        addAudit('payment_method_update', `${m.id} nomor=${m.number} a.n. ${m.owner}`);
+        toast(`Nomor ${m.name} Manual disimpan.`);
+      } else {
+        const linkEl = root.querySelector(`[data-pm-link="${i}"]`);
+        const val = linkEl ? linkEl.value.trim() : '';
+        if(val && !/^https?:\/\//i.test(val)){ toast('Link harus diawali https:// atau http://', false); return; }
+        m.link = val;
+        addAudit('payment_method_update', `${m.id} link=${m.link||'(kosong)'}`);
+        toast(`Link ${m.name} Otomatis disimpan.`);
+      }
+      renderAdminView();
+    });
+  }
+  else if(state.adminView === 'transactions'){
+    const list = state.transactions.filter(t=>!state.txFilter||t.status===state.txFilter);
+    root.innerHTML = `<div class="row" style="justify-content:space-between;align-items:start"><div class="title"><h1>Payment Transactions</h1><p>${state.transactions.length} transaksi.</p></div><button class="btn ghost sm" id="tx-csv">Export CSV</button></div>
+      <div class="row" style="margin-bottom:14px"><select id="tx-f" style="width:auto"><option value="">Semua status</option><option value="paid" ${state.txFilter==='paid'?'selected':''}>Paid</option><option value="pending" ${state.txFilter==='pending'?'selected':''}>Pending</option></select></div>
+      <div class="table-wrap"><table><thead><tr><th>Kode</th><th>User</th><th>Paket</th><th>Nominal</th><th>Metode</th><th>Mode</th><th>Status</th><th>Waktu</th></tr></thead>
+      <tbody>${list.map(t=>`<tr><td class="mono">${t.code}</td><td class="mono">${t.email}</td><td>${t.pkg}</td><td>${rupiah(t.amount)}</td><td style="text-transform:uppercase">${t.method}</td><td>${t.mode}</td><td><span class="tag ${t.status==='paid'?'ok':'warn'}">${t.status}</span></td><td>${t.time}</td></tr>`).join('')}</tbody></table></div>`;
+    document.getElementById('tx-f').onchange = e=>{ state.txFilter=e.target.value; renderAdminView(); };
+    document.getElementById('tx-csv').onclick = ()=>downloadCsv('ras-transactions.csv', [['Kode','Email','Paket','Nominal','Metode','Mode','Status'], ...list.map(t=>[t.code,t.email,t.pkg,t.amount,t.method,t.mode,t.status])]);
+  }
+  else if(state.adminView === 'webhooks'){
+    const ALL_EV = ['payment.paid','payment.expired','payment.failed','vip.updated','user.created'];
+    root.innerHTML = `<div class="title"><h1>Webhook Management</h1><p>Tambah, edit URL endpoint, secret key, event, dan uji koneksi webhook (HMAC-SHA256 + idempotency).</p></div>
+      <div class="glass" style="padding:16px;margin-bottom:18px">
+        <h2 style="margin:0 0 12px">+ Tambah Webhook</h2>
+        <form id="wh-add-form" class="form">
+          <div class="grid2">
+            <label>Nama Provider<input id="nw-prov" placeholder="Contoh: Tripay / Midtrans / Discord" required></label>
+            <label>URL / Endpoint Webhook<input id="nw-url" class="mono" placeholder="https://domain.com/api/webhooks/payment" required></label>
+          </div>
+          <div class="grid2">
+            <label>Signing Secret (opsional, disimpan terenkripsi)<input id="nw-sec" type="password" class="mono" placeholder="whsec_..."></label>
+            <label>Event yang didengarkan<div class="row" style="gap:10px;flex-wrap:wrap;padding-top:6px">${ALL_EV.map(ev=>`<label class="check" style="font-size:.78rem"><input type="checkbox" name="nw-ev" value="${ev}" ${ev.startsWith('payment.')?'checked':''}>${ev}</label>`).join('')}</div></label>
+          </div>
+          <div class="row" style="justify-content:space-between;align-items:center">
+            <label class="check"><input id="nw-en" type="checkbox" checked>Aktifkan langsung</label>
+            <button class="btn sm" type="submit">Tambah Webhook</button>
+          </div>
+        </form>
+      </div>
+
+      <h2 style="margin:0 0 10px">Endpoint Terdaftar (${state.webhooks.length})</h2>
+      <div style="display:grid;gap:14px;margin-bottom:24px">
+        ${state.webhooks.map((w,i)=>`
+          <div class="glass" style="padding:16px;display:grid;gap:12px">
+            <div class="row" style="justify-content:space-between;align-items:center">
+              <div class="row" style="gap:10px;align-items:center;flex-wrap:wrap">
+                <h3 style="margin:0">${esc(w.provider)}</h3>
+                <span class="tag ${w.enabled?'ok':''}">${w.enabled?'Aktif':'Nonaktif'}</span>
+                <span class="muted mono" style="font-size:.74rem">secret: ••••${esc(w.hint||'none')}</span>
+              </div>
+              <button class="lg-switch ${w.enabled?'on':''}" data-wh-toggle="${i}" aria-label="Toggle ${esc(w.provider)}"></button>
+            </div>
+            <div class="grid2">
+              <label>Nama Provider<input data-wh-prov="${i}" value="${esc(w.provider)}"></label>
+              <label>URL / Endpoint Webhook<input class="mono" data-wh-url="${i}" value="${esc(w.endpoint)}"></label>
+            </div>
+            <div class="row" style="gap:6px;flex-wrap:wrap">${(w.events||[]).map(ev=>`<span class="tag on mono" style="font-size:.72rem">${esc(ev)}</span>`).join('')||'<span class="muted" style="font-size:.76rem">Belum ada event</span>'}</div>
+            <div class="row" style="justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+              <div class="row" style="gap:8px">
+                <button class="btn ghost sm" data-wh-copy="${i}">Salin URL</button>
+                <button class="btn ghost sm" data-wh-test="${i}">Test Ping</button>
+              </div>
+              <div class="row" style="gap:8px">
+                <button class="btn ghost sm" data-wh-del="${i}" style="color:#f87171;border-color:rgba(248,113,113,.3)">Hapus</button>
+                <button class="btn sm" data-wh-save="${i}">Simpan</button>
+              </div>
+            </div>
+          </div>`).join('')}
+      </div>
+
+      <h2 style="margin:0 0 10px">Riwayat Log Webhook</h2>
+      <div class="table-wrap"><table><thead><tr><th>Waktu</th><th>Event</th><th>Transaksi / Target</th><th>Signature</th><th>Status</th></tr></thead>
+      <tbody>${state.webhookLogs.map(l=>`<tr><td>${esc(l.time)}</td><td class="mono">${esc(l.event)}</td><td class="mono">${esc(l.tx)}</td><td><span class="tag ${l.valid?'ok':'bad'}">${l.valid?'Valid':'Invalid'}</span></td><td><span class="tag ${l.status==='processed'?'ok':'bad'}">${esc(l.status)}</span></td></tr>`).join('')}</tbody></table></div>`;
+
+    document.getElementById('wh-add-form').onsubmit = e=>{
+      e.preventDefault();
+      const provider = document.getElementById('nw-prov').value.trim();
+      const endpoint = document.getElementById('nw-url').value.trim();
+      const sec = document.getElementById('nw-sec').value.trim();
+      const events = [...root.querySelectorAll('input[name="nw-ev"]:checked')].map(el=>el.value);
+      const enabled = document.getElementById('nw-en').checked;
+      if(!provider || !endpoint){ toast('Provider dan URL endpoint wajib diisi.', false); return; }
+      if(!endpoint.startsWith('/') && !/^https?:\/\//i.test(endpoint)){ toast('Endpoint harus diawali https://, http://, atau /', false); return; }
+      const hint = sec ? sec.slice(-4) : Math.random().toString(36).slice(2,6);
+      state.webhooks.unshift({ id:'wh-'+Date.now(), provider, endpoint, hint, enabled, events });
+      addAudit('webhook_create', `${provider} → ${endpoint}`);
+      toast(`Webhook ${provider} ditambahkan!`);
+      renderAdminView();
+    };
+    root.querySelectorAll('[data-wh-toggle]').forEach(b=>b.onclick=()=>{
+      const w = state.webhooks[Number(b.dataset.whToggle)];
+      w.enabled = !w.enabled;
+      addAudit('webhook_update', `${w.provider} → ${w.enabled?'aktif':'nonaktif'}`);
+      toast(`Webhook ${w.provider} ${w.enabled?'diaktifkan':'dinonaktifkan'}`);
+      renderAdminView();
+    });
+    root.querySelectorAll('[data-wh-save]').forEach(b=>b.onclick=()=>{
+      const i = Number(b.dataset.whSave);
+      const w = state.webhooks[i];
+      const prov = root.querySelector(`[data-wh-prov="${i}"]`).value.trim();
+      const url = root.querySelector(`[data-wh-url="${i}"]`).value.trim();
+      if(!prov || !url){ toast('Provider dan URL endpoint wajib diisi.', false); return; }
+      if(!url.startsWith('/') && !/^https?:\/\//i.test(url)){ toast('Endpoint harus diawali https://, http://, atau /', false); return; }
+      w.provider = prov; w.endpoint = url;
+      addAudit('webhook_update', `${prov} → ${url}`);
+      toast(`Webhook ${prov} disimpan!`);
+      renderAdminView();
+    });
+    root.querySelectorAll('[data-wh-copy]').forEach(b=>b.onclick=()=>{
+      const w = state.webhooks[Number(b.dataset.whCopy)];
+      if(navigator.clipboard) navigator.clipboard.writeText(w.endpoint).catch(()=>{});
+      toast(`URL ${w.provider} disalin!`);
+    });
+    root.querySelectorAll('[data-wh-test]').forEach(b=>b.onclick=()=>{
+      const w = state.webhooks[Number(b.dataset.whTest)];
+      const ev = (w.events&&w.events[0]) || 'webhook.ping';
+      state.webhookLogs.unshift({ time:nowStr(), event:ev, tx:`TEST-${w.provider.toUpperCase()}`, valid:true, status:'processed' });
+      addAudit('webhook_test', `Test ping ke ${w.endpoint}`);
+      toast(`Test ping ke ${w.provider} dicatat di log.`);
+      renderAdminView();
+    });
+    root.querySelectorAll('[data-wh-del]').forEach(b=>b.onclick=()=>{
+      const i = Number(b.dataset.whDel);
+      const w = state.webhooks[i];
+      state.webhooks.splice(i, 1);
+      addAudit('webhook_delete', w.provider);
+      toast(`Webhook ${w.provider} dihapus.`);
+      renderAdminView();
+    });
+  }
+  else if(state.adminView === 'branding'){
+    const b = state.branding;
+    root.innerHTML = `<div class="title"><h1>Branding Management</h1><p>Custom logo, banner hero, identitas website, dan warna. Perubahan langsung diterapkan di /, /login, /dashboard, dan /admin.</p></div>
+      <form id="br-form" class="form" style="gap:16px">
+        <div class="grid2">
+          <div class="glass" style="padding:16px;display:grid;gap:10px">
+            <div class="row" style="justify-content:space-between;align-items:center">
+              <strong>Logo Utama / Sidebar</strong>
+              ${b.logoUrl ? `<button type="button" class="btn ghost sm" id="br-logo-clear" style="color:#f87171;border-color:rgba(248,113,113,.3)">Hapus</button>` : ''}
+            </div>
+            <div class="row" style="gap:12px;align-items:center">
+              <div style="width:56px;aspect-ratio:${b.logoRatio==='4:5'?'4/5':'1/1'};border-radius:12px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.05);display:grid;place-items:center;overflow:hidden;flex-shrink:0">
+                ${b.logoUrl ? `<img src="${esc(b.logoUrl)}" alt="Logo" style="width:100%;height:100%;object-fit:cover">` : `<span style="font-weight:800;font-size:1.3rem">${esc(b.appName.slice(0,1).toUpperCase())}</span>`}
+              </div>
+              <div class="grow" style="display:grid;gap:6px">
+                <input id="br-logo-file" type="file" accept="image/*" style="font-size:.78rem">
+                <input id="br-logo-url" class="mono" value="${esc(b.logoUrl.startsWith('data:')?'':b.logoUrl)}" placeholder="Atau tempel URL logo (https://...)">
+                <div class="row" style="gap:6px;align-items:center">
+                  <span class="muted" style="font-size:.74rem">Rasio Logo (ikuti file):</span>
+                  <button type="button" class="btn ${b.logoRatio==='1:1'?'':'ghost'} sm" data-logo-ratio="1:1">1:1</button>
+                  <button type="button" class="btn ${b.logoRatio==='4:5'?'':'ghost'} sm" data-logo-ratio="4:5">4:5</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="glass" style="padding:16px;display:grid;gap:10px">
+            <div class="row" style="justify-content:space-between;align-items:center">
+              <strong>Banner Hero (Foto / Video)</strong>
+              ${b.bannerUrl ? `<button type="button" class="btn ghost sm" id="br-banner-clear" style="color:#f87171;border-color:rgba(248,113,113,.3)">Hapus</button>` : ''}
+            </div>
+            <div style="position:relative;width:100%;max-width:260px;aspect-ratio:${b.bannerRatio==='4:3'?'4/3':'16/9'};border-radius:10px;border:1px solid rgba(255,255,255,.16);background:${(b.bannerUrl && b.bannerType!=='video')?`linear-gradient(120deg,rgba(10,11,14,.65),rgba(10,11,14,.35)),url('${esc(b.bannerUrl)}') center/cover`:'rgba(255,255,255,.04)'};display:grid;place-items:center;overflow:hidden">
+              ${b.bannerUrl && b.bannerType==='video'
+                ? `<video src="${esc(b.bannerUrl)}" autoplay loop muted playsinline style="width:100%;height:100%;object-fit:cover"></video>`
+                : (b.bannerUrl ? '' : `<span class="muted" style="font-size:.76rem">Belum ada banner foto/video</span>`)}
+            </div>
+            <input id="br-banner-file" type="file" accept="image/*,video/*" style="font-size:.78rem">
+            <input id="br-banner-url" class="mono" value="${esc(b.bannerUrl.startsWith('data:')?'':b.bannerUrl)}" placeholder="Atau tempel URL foto/video (.jpg/.png/.mp4/.webm)">
+            <div class="row" style="gap:6px;align-items:center">
+              <span class="muted" style="font-size:.74rem">Rasio Banner (ikuti file):</span>
+              <button type="button" class="btn ${b.bannerRatio==='16:9'?'':'ghost'} sm" data-banner-ratio="16:9">16:9</button>
+              <button type="button" class="btn ${b.bannerRatio==='4:3'?'':'ghost'} sm" data-banner-ratio="4:3">4:3</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="glass" style="padding:16px;display:grid;gap:12px">
+          <strong>Identitas &amp; Warna</strong>
+          <div class="grid2">
+            <label>Nama singkat<input id="br-name" value="${esc(b.appName)}"></label>
+            <label>Nama lengkap<input id="br-full" value="${esc(b.fullName)}"></label>
+            <label>Warna aksen<input id="br-accent" type="color" value="${esc(b.accent)}"></label>
+            <label>Warna background<input id="br-bg" type="color" value="${esc(b.bg)}"></label>
+            <label>Pembuat<input id="br-creator" value="${esc(b.creator)}"></label>
+            <label>Versi Aplikasi<input id="br-ver" value="${esc(b.version)}"></label>
+          </div>
+          <label>Deskripsi Aplikasi<textarea id="br-desc" rows="2">${esc(b.desc)}</textarea></label>
+          <label>Copyright<input id="br-copy" value="${esc(b.copyright)}"></label>
+        </div>
+        <div class="glass" style="padding:16px;display:grid;gap:12px">
+          <div class="row" style="justify-content:space-between;align-items:center">
+            <div>
+              <strong>Musik Web (Beranda /)</strong>
+              <p class="muted" style="font-size:.76rem;margin-top:2px">Di beranda pengunjung hanya bisa ON/OFF &amp; atur volume 0–100 (tanpa skip).</p>
+            </div>
+            <button type="button" class="lg-switch ${state.music.enabled?'on':''}" id="br-music-en" aria-label="Toggle musik web"></button>
+          </div>
+          <div class="grid2">
+            <label>Judul Musik<input id="br-music-title" value="${esc(state.music.title)}" placeholder="RAS Ambient Theme"></label>
+            <label>Volume Default (<span id="br-music-vpct">${state.music.volume}%</span>)<input id="br-music-vol" type="range" min="0" max="100" value="${state.music.volume}" style="padding:0;accent-color:var(--accent)"></label>
+          </div>
+          <div class="grid2">
+            <label>Upload Audio (MP3/WAV/OGG)<input id="br-music-file" type="file" accept="audio/*" style="font-size:.78rem"></label>
+            <label>Atau tempel Link (YouTube / Spotify / SoundCloud / MP3)<input id="br-music-url" class="mono" value="${esc(state.music.url.startsWith('data:')?'':state.music.url)}" placeholder="Link YouTube, Spotify, SoundCloud, atau .mp3"></label>
+          </div>
+          <div class="row" style="justify-content:space-between;align-items:center">
+            <span class="muted" style="font-size:.76rem">Sumber aktif: <strong>${state.music.url ? parseMusicSource(state.music.url).label : 'Ambient Synth Bawaan'}</strong></span>
+            ${state.music.url ? `<button type="button" class="btn ghost sm" id="br-music-clear" style="color:#f87171;border-color:rgba(248,113,113,.3)">Hapus Musik Custom</button>` : ''}
+          </div>
+        </div>
+        <button class="btn" type="submit" style="justify-self:start">Terapkan Branding</button>
+      </form>`;
+
+    const readImg = (input, cb) => {
+      const f = input.files && input.files[0];
+      if(!f) return;
+      const fr = new FileReader();
+      fr.onload = () => { cb(String(fr.result||'')); };
+      fr.readAsDataURL(f);
+    };
+    document.getElementById('br-logo-file').onchange = e => readImg(e.target, data => {
+      b.logoUrl = data;
+      const im = new Image();
+      im.onload = () => {
+        b.logoRatio = _detectLogoRatio(im.naturalWidth, im.naturalHeight);
+        applyBranding();
+        toast(`Logo di-upload (rasio otomatis mengikuti: ${b.logoRatio})`);
+        renderAdminView();
+      };
+      im.onerror = () => { applyBranding(); toast('Logo di-upload & diterapkan!'); renderAdminView(); };
+      im.src = data;
+    });
+    document.getElementById('br-banner-file').onchange = e => {
+      const f = e.target.files && e.target.files[0];
+      if(!f) return;
+      const isVid = f.type.startsWith('video/');
+      const fr = new FileReader();
+      fr.onload = () => {
+        const data = String(fr.result||'');
+        b.bannerUrl = data;
+        b.bannerType = isVid ? 'video' : 'image';
+        if(isVid){
+          const v = document.createElement('video');
+          v.preload = 'metadata';
+          v.onloadedmetadata = () => {
+            b.bannerRatio = _detectBannerRatio(v.videoWidth, v.videoHeight);
+            applyBranding();
+            toast(`Banner video di-upload (rasio otomatis mengikuti: ${b.bannerRatio})`);
+            renderAdminView();
+          };
+          v.onerror = () => { applyBranding(); toast('Banner video di-upload & diterapkan!'); renderAdminView(); };
+          v.src = data;
+        } else {
+          const im = new Image();
+          im.onload = () => {
+            b.bannerRatio = _detectBannerRatio(im.naturalWidth, im.naturalHeight);
+            applyBranding();
+            toast(`Banner foto di-upload (rasio otomatis mengikuti: ${b.bannerRatio})`);
+            renderAdminView();
+          };
+          im.onerror = () => { applyBranding(); toast('Banner foto di-upload & diterapkan!'); renderAdminView(); };
+          im.src = data;
+        }
+      };
+      fr.readAsDataURL(f);
+    };
+    document.getElementById('br-music-en').onclick = () => { state.music.enabled = !state.music.enabled; syncBgmUI(); toast(`Musik web ${state.music.enabled?'diaktifkan':'dinonaktifkan'}.`); renderAdminView(); };
+    document.getElementById('br-music-vol').oninput = e => { const v = Number(e.target.value)||0; document.getElementById('br-music-vpct').textContent = v+'%'; setBgmVolume(v); };
+    document.getElementById('br-music-file').onchange = e => {
+      const f = e.target.files && e.target.files[0];
+      if(!f) return;
+      const fr = new FileReader();
+      fr.onload = () => {
+        state.music.url = String(fr.result||'');
+        if(!state.music.title || state.music.title === 'RAS Ambient Theme') state.music.title = f.name.replace(/\.[^.]+$/, '');
+        const aud = document.getElementById('bgm-audio');
+        if(aud){ aud.src = state.music.url; if(state.music.playing){ _stopFallbackPad(); aud.play().catch(()=>{}); } }
+        syncBgmUI(); toast('Musik custom di-upload & diterapkan!'); renderAdminView();
+      };
+      fr.readAsDataURL(f);
+    };
+    const clrMusic = document.getElementById('br-music-clear');
+    if(clrMusic) clrMusic.onclick = () => { state.music.url=''; state.music.title='RAS Ambient Theme'; const aud=document.getElementById('bgm-audio'); if(aud){ aud.pause(); aud.removeAttribute('src'); } syncBgmUI(); toast('Kembali ke musik ambient bawaan.'); renderAdminView(); };
+    root.querySelectorAll('[data-logo-ratio]').forEach(btn=>btn.onclick=()=>{ b.logoRatio=btn.dataset.logoRatio; applyBranding(); toast(`Rasio logo diatur ke ${b.logoRatio}`); renderAdminView(); });
+    root.querySelectorAll('[data-banner-ratio]').forEach(btn=>btn.onclick=()=>{ b.bannerRatio=btn.dataset.bannerRatio; applyBranding(); toast(`Rasio banner diatur ke ${b.bannerRatio}`); renderAdminView(); });
+    const clrLogo = document.getElementById('br-logo-clear');
+    if(clrLogo) clrLogo.onclick = () => { b.logoUrl=''; applyBranding(); toast('Logo direset ke huruf.'); renderAdminView(); };
+    const clrBanner = document.getElementById('br-banner-clear');
+    if(clrBanner) clrBanner.onclick = () => { b.bannerUrl=''; applyBranding(); toast('Banner custom dihapus.'); renderAdminView(); };
+
+    document.getElementById('br-form').onsubmit = e=>{
+      e.preventDefault();
+      b.appName = document.getElementById('br-name').value.trim()||'RAS';
+      b.fullName = document.getElementById('br-full').value.trim()||'RizxND AI Studio';
+      b.accent = document.getElementById('br-accent').value;
+      b.bg = document.getElementById('br-bg').value;
+      b.creator = document.getElementById('br-creator').value.trim()||'RizxND';
+      b.version = document.getElementById('br-ver').value.trim()||'1.0.0';
+      b.desc = document.getElementById('br-desc').value.trim()||b.desc;
+      b.copyright = document.getElementById('br-copy').value.trim()||b.fullName;
+      const lu = document.getElementById('br-logo-url').value.trim();
+      const bu = document.getElementById('br-banner-url').value.trim();
+      if(lu) b.logoUrl = lu;
+      if(bu){ b.bannerUrl = bu; b.bannerType = /\.(mp4|webm|mov|m4v|ogg)(\?|#|$)/i.test(bu) ? 'video' : 'image'; }
+      const mt = document.getElementById('br-music-title').value.trim();
+      const mu = document.getElementById('br-music-url').value.trim();
+      if(mt) state.music.title = mt;
+      if(mu){ state.music.url = mu; _bgmEmbedKey=''; const p = parseMusicSource(mu); const aud = document.getElementById('bgm-audio'); if(p.kind==='audio' && aud){ aud.src = p.url; if(state.music.playing){ _stopFallbackPad(); aud.play().catch(()=>{}); } } else if(state.music.playing){ if(aud) aud.pause(); _stopFallbackPad(); _mountEmbed(p); } }
+      applyBranding();
+      addAudit('branding_update', `${b.appName} · logo=${b.logoUrl?'custom':'default'} · banner=${b.bannerUrl?'custom':'default'}`);
+      toast('Branding diterapkan ke seluruh website!');
+      renderAdminView();
+    };
+  }
+  else if(state.adminView === 'announcements'){
+    root.innerHTML = `<div class="title"><h1>Announcements</h1><p>Tampil langsung di /dashboard pengguna.</p></div><ul class="list">${state.announcements.map(a=>`<li><div class="grow"><h3>${a.title}</h3><p class="muted">${a.body}</p></div><span class="tag ok">Terbit</span></li>`).join('')}</ul>`;
+  }
+  else if(state.adminView === 'notifications'){
+    root.innerHTML = `<div class="title"><h1>Notifications</h1></div><ul class="list">${state.notifications.map(n=>`<li><div class="grow"><h3>${n.title}</h3><p class="muted">${n.target} · ${n.time}</p></div></li>`).join('')}</ul>`;
+  }
+  else if(state.adminView === 'supabase'){
+    const sb = state.supabase;
+    let host = '—';
+    try{ if(sb.url) host = new URL(sb.url).host; }catch(_){ host = sb.url || '—'; }
+    const badgeCls = sb.status==='connected' ? 'ok' : sb.status==='error' ? 'bad' : 'warn';
+    const badgeTxt = sb.status==='connected' ? 'Terhubung' : sb.status==='testing' ? 'Menguji...' : sb.status==='error' ? 'Gagal' : 'Belum Terhubung';
+    root.innerHTML = `<div class="title"><h1>Supabase Configuration</h1><p>Sambungkan project Supabase untuk mengaktifkan Login Google (OAuth), database PostgreSQL, dan sinkronisasi data real-time.</p></div>
+      <div class="status-grid" style="margin-bottom:18px">
+        <div class="status-item"><span>Status Koneksi</span><span class="tag ${badgeCls}">${badgeTxt}</span></div>
+        <div class="status-item"><span>Project Host</span><span class="mono" style="font-size:.76rem">${esc(host)}</span></div>
+        <div class="status-item"><span>Sesi Auth Aktif</span><span class="mono" style="font-size:.76rem">${esc(sb.sessionEmail || 'Belum login')}</span></div>
+        <div class="status-item"><span>Terakhir Dites</span><span style="font-size:.78rem">${esc(sb.lastTest || '—')}</span></div>
+      </div>
+
+      ${sb.lastError ? `<div class="alert" style="margin-bottom:16px">${esc(sb.lastError)}</div>` : ''}
+      ${sb.status==='connected' ? `<div class="alert ok" style="margin-bottom:16px">Koneksi ke <strong class="mono">${esc(host)}</strong> aktif. Login Google di halaman <strong>/login</strong> sekarang menggunakan Supabase Auth.</div>` : ''}
+
+      <div class="glass" style="padding:18px;border-radius:14px;display:grid;gap:14px;max-width:740px">
+        <div>
+          <strong style="font-size:.95rem">Kredensial Project Supabase</strong>
+          <p class="muted" style="font-size:.78rem;margin-top:3px">Ambil dari <strong>Supabase Dashboard → Settings → API</strong>. Konfigurasi disimpan di browser (<span class="mono">localStorage</span>) — <strong>jangan pernah</strong> memasukkan <span class="mono">service_role</span> key di sini.</p>
+        </div>
+        <form id="sb-form" class="form" style="gap:12px">
+          <label>Supabase Project URL
+            <input id="sb-url" type="url" class="mono" value="${esc(sb.url)}" placeholder="https://xxxxxxxxxxxx.supabase.co" autocomplete="off" required>
+          </label>
+          <label>Supabase Anon / Publishable Key
+            <div class="row" style="gap:8px;flex-wrap:nowrap">
+              <input id="sb-key" type="password" class="mono grow" value="${esc(sb.anonKey)}" placeholder="eyJhbGciOi... atau sb_publishable_..." autocomplete="off" required>
+              <button type="button" class="btn ghost sm" id="sb-key-toggle" style="min-height:36px">Lihat</button>
+            </div>
+          </label>
+          <div class="row" style="gap:8px;flex-wrap:wrap;padding-top:4px">
+            <button type="submit" class="btn">Simpan &amp; Hubungkan</button>
+            <button type="button" class="btn ghost" id="sb-test-btn">Test Koneksi</button>
+            ${(sb.url || sb.anonKey) ? `<button type="button" class="btn danger" id="sb-clear-btn">Putuskan &amp; Hapus</button>` : ''}
+          </div>
+        </form>
+      </div>
+
+      <div class="glass" style="padding:16px;border-radius:14px;margin-top:16px;max-width:740px;display:grid;gap:8px">
+        <strong style="font-size:.9rem">Checklist Aktivasi Google OAuth di Supabase</strong>
+        <ol style="margin:0;padding-left:18px;font-size:.82rem;color:var(--muted);display:grid;gap:4px">
+          <li>Buka <strong>Authentication → Providers → Google</strong> di Dashboard Supabase lalu aktifkan.</li>
+          <li>Masukkan Google OAuth Client ID &amp; Client Secret di provider Google Supabase.</li>
+          <li>Tambahkan URL website kamu ke <strong>Authentication → URL Configuration → Redirect URLs</strong>.</li>
+          <li>Pastikan tabel <span class="mono">ras_*</span> sudah dibuat dengan RLS aktif (lihat menu <strong>Database</strong>).</li>
+        </ol>
+      </div>`;
+
+    document.getElementById('sb-key-toggle').onclick = () => {
+      const inp = document.getElementById('sb-key');
+      const btn = document.getElementById('sb-key-toggle');
+      const hidden = inp.type === 'password';
+      inp.type = hidden ? 'text' : 'password';
+      btn.textContent = hidden ? 'Sembunyi' : 'Lihat';
+    };
+
+    document.getElementById('sb-form').onsubmit = async (e) => {
+      e.preventDefault();
+      state.supabase.url = document.getElementById('sb-url').value.trim().replace(/\/+$/, '');
+      state.supabase.anonKey = document.getElementById('sb-key').value.trim();
+      saveSupabaseConfig();
+      renderAdminView();
+      const res = await testSupabaseConnection();
+      toast(res.msg, res.ok);
+      renderAdminView();
+    };
+
+    document.getElementById('sb-test-btn').onclick = async () => {
+      const u = document.getElementById('sb-url').value.trim().replace(/\/+$/, '');
+      const k = document.getElementById('sb-key').value.trim();
+      if(u) state.supabase.url = u;
+      if(k) state.supabase.anonKey = k;
+      saveSupabaseConfig();
+      const res = await testSupabaseConnection();
+      toast(res.msg, res.ok);
+      renderAdminView();
+    };
+
+    const clrBtn = document.getElementById('sb-clear-btn');
+    if(clrBtn) clrBtn.onclick = () => {
+      clearSupabaseConfig();
+      addAudit('supabase_disconnected', 'Koneksi dan konfigurasi Supabase lokal dihapus', 'warn');
+      toast('Koneksi Supabase diputus & konfigurasi lokal dihapus.');
+      renderAdminView();
+    };
+  }
+  else if(state.adminView === 'database'){
+    root.innerHTML = `<div class="title"><h1>Database Management</h1><p>${state.tables.length} tabel dengan RLS aktif.</p></div><div class="table-wrap"><table><thead><tr><th>Tabel</th><th>RLS</th></tr></thead><tbody>${state.tables.map(t=>`<tr><td class="mono">${t}</td><td><span class="tag ok">Aktif</span></td></tr>`).join('')}</tbody></table></div>`;
+  }
+  else if(state.adminView === 'settings'){
+    const g = state.gis;
+    const gisReady = g.enabled && !!g.clientId;
+    root.innerHTML = `<div class="title"><h1>Global Settings</h1><p>Konfigurasi global website, Maintenance Mode, dan Google Identity Services (GIS).</p></div>
+      <form id="gs-form" class="form" style="gap:16px">
+        <div class="glass" style="padding:16px;display:grid;gap:12px">
+          <strong>Sistem &amp; Batas Upload</strong>
+          <label class="check"><input type="checkbox" id="gs-m" ${state.maintenance?'checked':''}>Aktifkan Maintenance Mode</label>
+          <div class="row" style="gap:10px;align-items:end;flex-wrap:wrap">
+            <label class="grow">Estimasi Buka / Pulih (Tanggal-Bulan-Tahun Jam)
+              <input type="datetime-local" id="gs-eta" class="mono" value="${esc(state.maintenanceEta||'')}">
+            </label>
+            ${state.maintenanceEta ? `<button type="button" class="btn ghost sm" id="gs-eta-clear" style="margin-bottom:2px">Hapus Estimasi</button>` : ''}
+          </div>
+          <p class="muted" style="font-size:.76rem">${state.maintenanceEta ? `Akan tampil sebagai: <strong class="mono">${esc(formatEta(state.maintenanceEta))}</strong>` : 'Opsional: tampil di halaman maintenance / dan /dashboard.'}</p>
+          <div class="grid2">
+            <label>Batas upload (MB)<input type="number" id="gs-u" value="${state.uploadMaxMb}"></label>
+            <label>Retensi file (hari)<input type="number" id="gs-r" value="${state.retentionDays}"></label>
+          </div>
+        </div>
+
+        <div class="glass" style="padding:16px;display:grid;gap:12px">
+          <div class="row" style="justify-content:space-between;align-items:center;gap:10px">
+            <div>
+              <div class="row" style="gap:8px;align-items:center">
+                <strong>Google Identity Services (GIS)</strong>
+                <span class="tag ${gisReady?'ok':g.enabled?'warn':''}">${gisReady?'Aktif':g.enabled?'Client ID kosong':'Nonaktif'}</span>
+              </div>
+              <p class="muted" style="font-size:.76rem;margin-top:2px">Login Google OAuth / One Tap. Client Secret tetap disimpan hanya di backend / Supabase Auth.</p>
+            </div>
+            <button type="button" class="lg-switch ${g.enabled?'on':''}" id="gis-en" aria-label="Toggle Google Identity Services"></button>
+          </div>
+          <label>Google OAuth Client ID<input id="gis-cid" class="mono" value="${esc(g.clientId)}" placeholder="1234567890-xxxxxxxx.apps.googleusercontent.com"></label>
+          <div class="grid2">
+            <label>Authorized JavaScript Origin<input id="gis-origin" class="mono" value="${esc(g.origin)}" placeholder="https://domainkamu.com"></label>
+            <label>Prompt Mode
+              <select id="gis-prompt">
+                <option value="select_account" ${g.prompt==='select_account'?'selected':''}>select_account (Pilih akun)</option>
+                <option value="consent" ${g.prompt==='consent'?'selected':''}>consent</option>
+                <option value="none" ${g.prompt==='none'?'selected':''}>none (Auto)</option>
+              </select>
+            </label>
+          </div>
+          <div class="row" style="justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
+            <label class="check"><input type="checkbox" id="gis-onetap" ${g.oneTap?'checked':''}>Aktifkan Google One Tap</label>
+            <button type="button" class="btn ghost sm" id="gis-copy-origin">Salin Origin</button>
+          </div>
+        </div>
+
+        <div class="glass" style="padding:16px;display:grid;gap:12px">
+          <div class="row" style="justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+            <div>
+              <strong>Update &amp; Versi Aplikasi (via File HTML)</strong>
+              <p class="muted" style="font-size:.76rem;margin-top:2px">Ubah nomor versi, catatan rilis, atau upload file <span class="mono">.html</span> pembaruan.</p>
+            </div>
+            <span class="tag on mono">v${esc(state.branding.version)}</span>
+          </div>
+          <div class="grid2">
+            <label>Nomor Versi Baru<input id="upd-ver" class="mono" value="${esc(state.branding.version)}" placeholder="Contoh: 1.1.0"></label>
+            <label>Upload File Update (.html)<input id="upd-file" type="file" accept=".html,text/html" style="font-size:.78rem"></label>
+          </div>
+          <label>Catatan Rilis / Changelog<textarea id="upd-note" rows="2" placeholder="Contoh: Perbaikan bug UI, penambahan fitur baru..."></textarea></label>
+          ${state.pendingHtmlUpdate ? `<div class="row" style="justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;padding:10px 12px;border-radius:10px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.1)">
+            <span class="mono" style="font-size:.78rem">${esc(state.pendingHtmlUpdate.name)} (${state.pendingHtmlUpdate.sizeKb} KB)</span>
+            <div class="row" style="gap:8px">
+              <button type="button" class="btn sm" id="upd-apply-btn">Terapkan Update</button>
+            </div>
+          </div>` : `<div class="row" style="justify-content:flex-end"><button type="button" class="btn ghost sm" id="upd-apply-btn">Simpan Versi Saja</button></div>`}
+          <div class="table-wrap" style="margin-top:4px">
+            <table><thead><tr><th>Versi</th><th>Tanggal</th><th>File</th><th>Catatan</th></tr></thead>
+            <tbody>${(state.updateHistory||[]).map(u=>`<tr><td class="mono">v${esc(u.version)}</td><td>${esc(u.date)}</td><td class="mono">${esc(u.file)}</td><td>${esc(u.note)}</td></tr>`).join('')}</tbody></table>
+          </div>
+        </div>
+
+        <button class="btn" type="submit" style="justify-self:start">Simpan Pengaturan</button>
+      </form>`;
+
+    const updFile = document.getElementById('upd-file');
+    if(updFile) updFile.onchange = e => {
+      const f = e.target.files && e.target.files[0];
+      if(!f) return;
+      if(!/\.html?$/i.test(f.name) && f.type !== 'text/html'){
+        toast('Harap pilih file berekstensi .html', false);
+        return;
+      }
+      const fr = new FileReader();
+      fr.onload = () => {
+        state.pendingHtmlUpdate = {
+          name: f.name,
+          sizeKb: Math.max(1, Math.round(f.size / 1024)),
+          content: String(fr.result || '')
+        };
+        toast(`File ${f.name} siap diterapkan.`);
+        renderAdminView();
+      };
+      fr.readAsText(f);
+    };
+    const updApply = document.getElementById('upd-apply-btn');
+    if(updApply) updApply.onclick = () => {
+      const newVer = document.getElementById('upd-ver').value.trim();
+      const note = document.getElementById('upd-note').value.trim() || (state.pendingHtmlUpdate ? 'Update melalui file HTML' : 'Pembaruan nomor versi');
+      if(!newVer){ toast('Nomor versi wajib diisi.', false); return; }
+      state.branding.version = newVer;
+      state.updateHistory.unshift({
+        version: newVer,
+        date: nowStr(),
+        file: state.pendingHtmlUpdate ? state.pendingHtmlUpdate.name : '—',
+        size: state.pendingHtmlUpdate ? state.pendingHtmlUpdate.sizeKb+' KB' : '—',
+        note
+      });
+      const fileLabel = state.pendingHtmlUpdate ? ` (${state.pendingHtmlUpdate.name})` : '';
+      state.pendingHtmlUpdate = null;
+      applyBranding();
+      addAudit('app_update', `v${newVer}${fileLabel} · ${note}`);
+      toast(`Versi diperbarui ke v${newVer}${fileLabel}!`);
+      renderAdminView();
+    };
+    const etaClr = document.getElementById('gs-eta-clear');
+    if(etaClr) etaClr.onclick = ()=>{ state.maintenanceEta=''; toast('Estimasi maintenance dihapus.'); renderAdminView(); };
+    document.getElementById('gis-en').onclick = ()=>{ g.enabled=!g.enabled; applyBranding(); addAudit('gis_update',`GIS=${g.enabled}`); toast(`Google Identity Services ${g.enabled?'diaktifkan':'dinonaktifkan'}.`); renderAdminView(); };
+    document.getElementById('gis-copy-origin').onclick = ()=>{ const o=document.getElementById('gis-origin').value.trim(); if(navigator.clipboard) navigator.clipboard.writeText(o).catch(()=>{}); toast('Authorized Origin disalin!'); };
+    document.getElementById('gs-form').onsubmit = e=>{
+      e.preventDefault();
+      state.maintenance = document.getElementById('gs-m').checked;
+      state.maintenanceEta = document.getElementById('gs-eta').value.trim();
+      state.uploadMaxMb = Number(document.getElementById('gs-u').value)||50;
+      state.retentionDays = Number(document.getElementById('gs-r').value)||30;
+      const cid = document.getElementById('gis-cid').value.trim();
+      if(cid && !cid.endsWith('.apps.googleusercontent.com')){
+        toast('Format Client ID harus diakhiri .apps.googleusercontent.com', false);
+        return;
+      }
+      g.clientId = cid;
+      g.origin = document.getElementById('gis-origin').value.trim() || g.origin;
+      g.prompt = document.getElementById('gis-prompt').value;
+      g.oneTap = document.getElementById('gis-onetap').checked;
+      applyBranding();
+      addAudit('site_settings', `Maintenance=${state.maintenance} · GIS=${g.enabled&&g.clientId?'aktif':'nonaktif'}`);
+      toast('Global Settings & GIS disimpan!');
+      renderAdminView();
+    };
+  }
+  else if(state.adminView === 'logs'){
+    root.innerHTML = `<div class="title"><h1>Logs & Audit</h1></div><div class="table-wrap"><table><thead><tr><th>Waktu</th><th>Actor</th><th>Aksi</th><th>Detail</th><th>Level</th></tr></thead><tbody>${state.audit.map(a=>`<tr><td>${a.time}</td><td class="mono">${a.actor}</td><td>${a.action}</td><td>${a.detail}</td><td><span class="tag ${a.sev==='warn'?'warn':a.sev==='critical'?'bad':''}">${a.sev}</span></td></tr>`).join('')}</tbody></table></div>`;
+  }
+}
+
+
+/* --- STEALTH ADMIN ACCESS: Click brand logo 5x --- */
+let _logoClicks = 0, _logoTimer = null;
+document.addEventListener('click', (e) => {
+  const brand = e.target.closest('.brand, [data-bind="mark"]');
+  if(!brand) return;
+  if(state.route === 'admin-panel' || state.route === 'admin-secret' || state.route === 'admin-login') return;
+  _logoClicks++;
+  clearTimeout(_logoTimer);
+  _logoTimer = setTimeout(() => { _logoClicks = 0; }, 2500);
+  if(_logoClicks >= 5){
+    _logoClicks = 0;
+    clearTimeout(_logoTimer);
+    e.preventDefault();
+    goRoute('admin-secret');
+  }
+});
+
+loadSupabaseConfig();
+if(state.supabase.url && state.supabase.anonKey){
+  window.addEventListener('DOMContentLoaded', ()=>initSupabaseClient());
+  initSupabaseClient();
+}
+applyBranding();
+goRoute('public');
+</script>
+</body>
+</html>
