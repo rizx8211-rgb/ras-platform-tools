@@ -467,6 +467,7 @@ const state = {
   sessionMinutes: 120,
   maintenance: false,
   maintenanceEta: '',
+  whatsappAdmin: '',
   actor: { email: '', role: '' },
   currentUser: null,
   branding: {
@@ -764,7 +765,7 @@ async function initSupabaseClient(){
 
 /* --- SINKRONISASI PENGATURAN ADMIN <-> SUPABASE --- */
 const SYNC_KEYS = [
-  'branding', 'music', 'maintenance', 'maintenanceEta',
+  'branding', 'music', 'maintenance', 'maintenanceEta', 'whatsappAdmin',
   'tools', 'vipPackages', 'paymentMethods', 'redeemCodes', 'announcements'
 ];
 
@@ -799,6 +800,14 @@ async function saveRemoteSetting(key){
   }catch(err){
     console.warn('Gagal menyimpan setting ke Supabase:', err);
   }
+}
+
+function buildWaConfirmLink(tx){
+  const raw = String(state.whatsappAdmin || '').replace(/\D/g, '');
+  if(!raw) return '';
+  const phone = raw.startsWith('0') ? '62' + raw.slice(1) : (raw.startsWith('62') ? raw : raw);
+  const msg = `Min saya udah bayar\n\nNo. Order: ${tx.code}\nPaket: ${tx.pkg}\nNominal: ${rupiah(tx.amount)}\nMetode: ${(tx.method||'').toUpperCase()} (${tx.mode})\nEmail: ${tx.email}\n\nMohon dibantu aktivasi ya min.`;
+  return `https://wa.me/${phone}?text=${encodeURIComponent(msg)}`;
 }
 
 async function testSupabaseConnection(){
@@ -1562,11 +1571,15 @@ function renderUserView(){
         ${state.lastCheckout ? (() => {
           const lc = state.lastCheckout;
           const pm = state.paymentMethods.find(x=>x.id===lc.methodId);
+          const waUrl = buildWaConfirmLink(lc);
+          const waBtn = waUrl
+            ? `<div class="row" style="margin-top:10px;gap:8px;flex-wrap:wrap"><a href="${esc(waUrl)}" target="_blank" rel="noopener noreferrer" class="btn sm" style="background:#22c55e;border-color:#22c55e;color:#052e16">Konfirmasi Sudah Bayar (Chat WA Admin)</a></div>`
+            : `<div class="muted" style="margin-top:8px;font-size:.78rem">Nomor WhatsApp Admin belum diatur. Hubungi admin untuk aktivasi order <strong>${lc.code}</strong>.</div>`;
           if(lc.mode === 'manual'){
-            return `<div class="alert warn" style="margin-top:14px">Transaksi <strong>${lc.code}</strong> dibuat (status: <strong>pending</strong> · ${rupiah(lc.amount)} via ${lc.method.toUpperCase()} Manual). Silakan transfer ke <strong class="mono">${esc(pm?.number||lc.number||'-')}</strong> a.n. <strong>${esc(pm?.owner||lc.owner||'-')}</strong>, lalu tunggu verifikasi admin.</div>`;
+            return `<div class="alert warn" style="margin-top:14px">Transaksi <strong>${lc.code}</strong> dibuat (status: <strong>pending</strong> · ${rupiah(lc.amount)} via ${lc.method.toUpperCase()} Manual). Silakan transfer ke <strong class="mono">${esc(pm?.number||lc.number||'-')}</strong> a.n. <strong>${esc(pm?.owner||lc.owner||'-')}</strong>, lalu klik tombol di bawah untuk konfirmasi.${waBtn}</div>`;
           }
           const url = (pm?.link || lc.link || '').trim();
-          return `<div class="alert warn" style="margin-top:14px">Transaksi <strong>${lc.code}</strong> dibuat (status: <strong>pending</strong> · ${rupiah(lc.amount)} via ${lc.method.toUpperCase()} Otomatis). ${url ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer" style="color:#fff;text-decoration:underline;font-weight:600">Buka Link Pembayaran →</a>` : `Link pembayaran sedang disiapkan, silakan coba beberapa saat lagi atau pilih metode lain.`}</div>`;
+          return `<div class="alert warn" style="margin-top:14px">Transaksi <strong>${lc.code}</strong> dibuat (status: <strong>pending</strong> · ${rupiah(lc.amount)} via ${lc.method.toUpperCase()} Otomatis). ${url ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer" style="color:#fff;text-decoration:underline;font-weight:600">Buka Link Pembayaran →</a>` : `Link pembayaran sedang disiapkan, silakan coba beberapa saat lagi atau pilih metode lain.`}${waBtn}</div>`;
         })() : ''}
       </div>`;
     document.getElementById('redeem-form').onsubmit = e=>{
@@ -2053,7 +2066,18 @@ function renderAdminView(){
     root.querySelectorAll('[data-rc]').forEach(b=>b.onclick=()=>{ const c=state.redeemCodes[b.dataset.rc]; c.active=!c.active; saveRemoteSetting('redeemCodes'); renderAdminView(); });
   }
   else if(state.adminView === 'payments'){
-    root.innerHTML = `<div class="title"><h1>Payment Management</h1><p>Atur nomor tujuan untuk metode <strong>manual</strong> dan link checkout untuk metode <strong>otomatis</strong>. Perubahan langsung diterapkan ke halaman pembayaran.</p></div>
+    root.innerHTML = `<div class="title"><h1>Payment Management</h1><p>Atur nomor WhatsApp Admin untuk konfirmasi pembayaran, nomor tujuan metode <strong>manual</strong>, dan link checkout untuk metode <strong>otomatis</strong>.</p></div>
+      <div class="glass" style="padding:16px;display:grid;gap:10px;margin-bottom:16px">
+        <div class="row" style="justify-content:space-between;align-items:center">
+          <strong>Nomor WhatsApp Admin (Konfirmasi Order)</strong>
+          <span class="tag ${state.whatsappAdmin?'ok':''}">${state.whatsappAdmin?'Aktif':'Belum diisi'}</span>
+        </div>
+        <div class="row" style="gap:8px;flex-wrap:wrap">
+          <input id="pm-wa-num" class="mono grow" value="${esc(state.whatsappAdmin||'')}" placeholder="Contoh: 081234567890 atau 6281234567890">
+          <button type="button" class="btn sm" id="pm-wa-save">Simpan WA Admin</button>
+        </div>
+        <p class="muted" style="font-size:.76rem">Saat user klik <strong>Konfirmasi Sudah Bayar (Chat WA Admin)</strong>, WhatsApp otomatis terbuka dengan pesan <em>"Min saya udah bayar"</em> beserta nomor order, paket, dan nominal.</p>
+      </div>
       <div style="display:grid;gap:14px">${state.paymentMethods.map((m,i)=>`
         <div class="glass" style="padding:16px;display:grid;gap:12px">
           <div class="row" style="justify-content:space-between;align-items:center">
@@ -2080,6 +2104,15 @@ function renderAdminView(){
           </div>
         </div>`).join('')}
       </div>`;
+    const waSaveBtn = document.getElementById('pm-wa-save');
+    if(waSaveBtn) waSaveBtn.onclick = ()=>{
+      const val = document.getElementById('pm-wa-num').value.trim();
+      state.whatsappAdmin = val;
+      addAudit('payment_wa_update', `WA Admin=${val||'(kosong)'}`);
+      saveRemoteSetting('whatsappAdmin');
+      toast(val ? 'Nomor WhatsApp Admin disimpan & disinkronkan!' : 'Nomor WhatsApp Admin dikosongkan.');
+      renderAdminView();
+    };
     root.querySelectorAll('[data-pm]').forEach(b=>b.onclick=()=>{ const m=state.paymentMethods[b.dataset.pm]; m.enabled=!m.enabled; addAudit('payment_method_update',`${m.id} → ${m.enabled}`); saveRemoteSetting('paymentMethods'); toast(`${m.name} (${m.mode}) ${m.enabled?'diaktifkan':'dinonaktifkan'}`); renderAdminView(); });
     root.querySelectorAll('[data-pm-save]').forEach(b=>b.onclick=()=>{
       const i = Number(b.dataset.pmSave);
