@@ -497,17 +497,17 @@ const state = {
   updateHistory: [],
   pendingHtmlUpdate: null,
   gis: {
-    enabled: false,
-    clientId: '',
-    origin: 'https://ras.rizxnd.id',
+    enabled: true,
+    clientId: '4666589366-ct4a4el99gg3mc8r1meludsge6bmseae.apps.googleusercontent.com',
+    origin: 'https://ras-platform-tools.vercel.app',
     prompt: 'select_account',
     oneTap: false,
   },
   supabase: {
-    url: '',
-    anonKey: '',
-    connected: false,
-    status: 'unconfigured',
+    url: 'https://bukdpmepbganggjlqohx.supabase.co',
+    anonKey: 'sb_publishable_Flgrs6mI1QeLn-6ryLPxsw_YQ9tfcZj',
+    connected: true,
+    status: 'connected',
     lastTest: '',
     lastError: '',
     sessionEmail: '',
@@ -745,9 +745,13 @@ async function initSupabaseClient(){
       window._sb = window.supabase.createClient(sb.url, sb.anonKey, {
         auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
       });
-      window._sb.auth.onAuthStateChange((_ev, session)=>{
+      window._sb.auth.onAuthStateChange((ev, session)=>{
         _applySbSession(session);
-        if(state.route === 'user-dash' && state.currentUser){ renderUserNav(); renderUserView(); }
+        if(session && (ev === 'SIGNED_IN' || state.route === 'user-login')){
+          goRoute('user-dash');
+        } else if(state.route === 'user-dash' && state.currentUser){
+          renderUserNav(); renderUserView();
+        }
       });
       const { data } = await window._sb.auth.getSession();
       if(data && data.session) _applySbSession(data.session);
@@ -756,6 +760,45 @@ async function initSupabaseClient(){
     }
   }
   return true;
+}
+
+/* --- SINKRONISASI PENGATURAN ADMIN <-> SUPABASE --- */
+const SYNC_KEYS = [
+  'branding', 'music', 'maintenance', 'maintenanceEta',
+  'tools', 'vipPackages', 'paymentMethods', 'redeemCodes', 'announcements'
+];
+
+async function loadRemoteSettings(){
+  if(!window._sb) return;
+  try{
+    const { data, error } = await window._sb.from('ras_settings').select('key, value');
+    if(error || !data) return;
+    data.forEach(row=>{
+      if(SYNC_KEYS.includes(row.key) && row.value !== undefined){
+        state[row.key] = row.value;
+      }
+    });
+    applyBranding();
+    if(state.route === 'public') renderPublic();
+    if(state.route === 'user-dash'){ renderUserNav(); renderUserView(); }
+    if(state.route === 'admin-panel'){ renderAdminNav(); renderAdminView(); }
+  }catch(err){
+    console.warn('Gagal memuat settings dari Supabase:', err);
+  }
+}
+
+async function saveRemoteSetting(key){
+  if(!window._sb) return;
+  try{
+    const { error } = await window._sb.from('ras_settings').upsert({
+      key,
+      value: state[key],
+      updated_at: new Date().toISOString()
+    });
+    if(error) toast(`Gagal sinkron ${key}: ${error.message}`, false);
+  }catch(err){
+    console.warn('Gagal menyimpan setting ke Supabase:', err);
+  }
 }
 
 async function testSupabaseConnection(){
@@ -1621,7 +1664,7 @@ function enterAdmin(email, role){
   document.getElementById('actor-role').textContent = role === 'super_admin' ? 'Super Admin' : 'Administrator';
   goRoute('admin-panel');
 }
-document.getElementById('login-super').onclick = ()=>enterAdmin('rizxnd@gmail.com','super_admin');
+document.getElementById('login-super').onclick = ()=>enterAdmin('rizx8211@gmail.com','super_admin');
 document.getElementById('login-admin').onclick = ()=>enterAdmin('admin@ras.local','admin');
 document.getElementById('back-to-secret').onclick = ()=>goRoute('admin-secret');
 document.getElementById('lock-admin').onclick = ()=>{ document.getElementById('secret-input').value=''; goRoute('admin-secret'); toast('Sesi Admin dikunci.'); };
@@ -1733,9 +1776,9 @@ function renderAdminView(){
       </div>`;
     root.querySelectorAll('[data-jump]').forEach(b=>b.onclick=()=>{ state.adminView=b.dataset.jump; renderAdminNav(); renderAdminView(); });
     document.getElementById('jump-website').onclick = ()=>goRoute('public');
-    document.getElementById('adm-maint-sw').onclick = ()=>{ state.maintenance=!state.maintenance; applyBranding(); addAudit('site_settings',`Maintenance → ${state.maintenance}`); toast(`Maintenance ${state.maintenance?'aktif':'nonaktif'}`); renderAdminView(); };
+    document.getElementById('adm-maint-sw').onclick = ()=>{ state.maintenance=!state.maintenance; applyBranding(); addAudit('site_settings',`Maintenance → ${state.maintenance}`); saveRemoteSetting('maintenance'); toast(`Maintenance ${state.maintenance?'aktif':'nonaktif'}`); renderAdminView(); };
     document.getElementById('adm-sec-sw').onclick = ()=>{ state.secretEnabled=!state.secretEnabled; addAudit('secret_access_settings',`Secret Access → ${state.secretEnabled}`); toast(`Secret Access ${state.secretEnabled?'aktif':'nonaktif'}`); renderAdminView(); };
-    root.querySelectorAll('[data-dash-tool]').forEach(b=>b.onclick=()=>{ const t=state.tools[b.dataset.dashTool]; t.enabled=!t.enabled; addAudit('tool_toggle',`${t.slug} → ${t.enabled}`); toast(`${t.name} ${t.enabled?'diaktifkan':'dinonaktifkan'}`); renderAdminView(); });
+    root.querySelectorAll('[data-dash-tool]').forEach(b=>b.onclick=()=>{ const t=state.tools[b.dataset.dashTool]; t.enabled=!t.enabled; addAudit('tool_toggle',`${t.slug} → ${t.enabled}`); saveRemoteSetting('tools'); toast(`${t.name} ${t.enabled?'diaktifkan':'dinonaktifkan'}`); renderAdminView(); });
   }
   else if(state.adminView === 'analytics'){
     root.innerHTML = `<div class="row" style="justify-content:space-between;align-items:start"><div class="title"><h1>Analytics & Reports</h1><p>Statistik dan export CSV.</p></div><button class="btn ghost sm" id="exp-tx">Export CSV</button></div>
@@ -1832,12 +1875,12 @@ function renderAdminView(){
         visible: document.getElementById('nt-vis').checked,
         maint: false, batch: false
       });
-      addAudit('tool_create', name); toast(`Modul "${name}" ditambahkan!`); renderAdminView();
+      addAudit('tool_create', name); saveRemoteSetting('tools'); toast(`Modul "${name}" ditambahkan!`); renderAdminView();
     };
-    root.querySelectorAll('[data-ten]').forEach(b=>b.onclick=()=>{ const t=state.tools[b.dataset.ten]; t.enabled=!t.enabled; addAudit('tool_toggle',`${t.slug} → ${t.enabled}`); toast(`${t.name} diperbarui`); renderAdminView(); });
-    root.querySelectorAll('[data-tmaint]').forEach(b=>b.onclick=()=>{ const t=state.tools[b.dataset.tmaint]; t.maint=!t.maint; toast(`Maintenance ${t.name}: ${t.maint}`); renderAdminView(); });
-    root.querySelectorAll('[data-tdup]').forEach(b=>b.onclick=()=>{ const src=state.tools[b.dataset.tdup]; const copy={...src, slug:src.slug+'-copy-'+Date.now().toString(36).slice(-3), name:src.name+' (Copy)', sort:(src.sort||1)+1}; state.tools.push(copy); addAudit('tool_duplicate',copy.slug); toast(`Modul "${src.name}" diduplikasi.`); renderAdminView(); });
-    root.querySelectorAll('[data-tdel]').forEach(b=>b.onclick=()=>{ const [rem]=state.tools.splice(Number(b.dataset.tdel),1); addAudit('tool_delete',rem.slug,'warn'); toast(`Modul "${rem.name}" dihapus.`); renderAdminView(); });
+    root.querySelectorAll('[data-ten]').forEach(b=>b.onclick=()=>{ const t=state.tools[b.dataset.ten]; t.enabled=!t.enabled; addAudit('tool_toggle',`${t.slug} → ${t.enabled}`); saveRemoteSetting('tools'); toast(`${t.name} diperbarui`); renderAdminView(); });
+    root.querySelectorAll('[data-tmaint]').forEach(b=>b.onclick=()=>{ const t=state.tools[b.dataset.tmaint]; t.maint=!t.maint; saveRemoteSetting('tools'); toast(`Maintenance ${t.name}: ${t.maint}`); renderAdminView(); });
+    root.querySelectorAll('[data-tdup]').forEach(b=>b.onclick=()=>{ const src=state.tools[b.dataset.tdup]; const copy={...src, slug:src.slug+'-copy-'+Date.now().toString(36).slice(-3), name:src.name+' (Copy)', sort:(src.sort||1)+1}; state.tools.push(copy); addAudit('tool_duplicate',copy.slug); saveRemoteSetting('tools'); toast(`Modul "${src.name}" diduplikasi.`); renderAdminView(); });
+    root.querySelectorAll('[data-tdel]').forEach(b=>b.onclick=()=>{ const [rem]=state.tools.splice(Number(b.dataset.tdel),1); addAudit('tool_delete',rem.slug,'warn'); saveRemoteSetting('tools'); toast(`Modul "${rem.name}" dihapus.`); renderAdminView(); });
   }
   else if(state.adminView === 'api'){
     root.innerHTML = `<div class="title"><h1>API Management &amp; Ownership</h1><p>Tambahkan provider API, endpoint dasar, dan API Key (opsional — disimpan terenkripsi di backend). Dokumentasi utama: <span class="mono">https://api.kyzzz.xyz/docs</span></p></div>
@@ -1969,6 +2012,7 @@ function renderAdminView(){
       if(!name || days < 1 || price < 0){ toast('Periksa nama, harga, dan durasi paket.', false); return; }
       state.vipPackages.push({ id:'pkg-'+Date.now(), name, price, days, bonus, limit, enabled, benefits });
       addAudit('vip_package_create', `${name} · ${rupiah(price)} · ${days} hari`);
+      saveRemoteSetting('vipPackages');
       toast(`Paket ${name} ditambahkan!`);
       renderAdminView();
     };
@@ -1976,6 +2020,7 @@ function renderAdminView(){
       const p = state.vipPackages[Number(b.dataset.vpToggle)];
       p.enabled = !p.enabled;
       addAudit('vip_package_update', `${p.name} → ${p.enabled?'aktif':'nonaktif'}`);
+      saveRemoteSetting('vipPackages');
       toast(`${p.name} ${p.enabled?'diaktifkan':'dinonaktifkan'}`);
       renderAdminView();
     });
@@ -1991,6 +2036,7 @@ function renderAdminView(){
       if(!name || days < 1 || price < 0){ toast('Periksa nama, harga, dan durasi paket.', false); return; }
       Object.assign(p, { name, price, days, bonus, limit, benefits });
       addAudit('vip_package_update', `${name} · ${rupiah(price)} · ${days} hari`);
+      saveRemoteSetting('vipPackages');
       toast(`Paket ${name} disimpan!`);
       renderAdminView();
     });
@@ -1999,11 +2045,12 @@ function renderAdminView(){
       const p = state.vipPackages[i];
       state.vipPackages.splice(i, 1);
       addAudit('vip_package_delete', p.name);
+      saveRemoteSetting('vipPackages');
       toast(`Paket ${p.name} dihapus.`);
       renderAdminView();
     });
-    document.getElementById('gen-code').onclick = ()=>{ const code='RAS-'+Math.random().toString(36).slice(2,8).toUpperCase(); state.redeemCodes.unshift({id:'rc-'+Date.now(),code,vipDays:7,tokens:50,used:0,max:10,active:true}); addAudit('code_create',code); toast(`Kode ${code} dibuat`); renderAdminView(); };
-    root.querySelectorAll('[data-rc]').forEach(b=>b.onclick=()=>{ const c=state.redeemCodes[b.dataset.rc]; c.active=!c.active; renderAdminView(); });
+    document.getElementById('gen-code').onclick = ()=>{ const code='RAS-'+Math.random().toString(36).slice(2,8).toUpperCase(); state.redeemCodes.unshift({id:'rc-'+Date.now(),code,vipDays:7,tokens:50,used:0,max:10,active:true}); addAudit('code_create',code); saveRemoteSetting('redeemCodes'); toast(`Kode ${code} dibuat`); renderAdminView(); };
+    root.querySelectorAll('[data-rc]').forEach(b=>b.onclick=()=>{ const c=state.redeemCodes[b.dataset.rc]; c.active=!c.active; saveRemoteSetting('redeemCodes'); renderAdminView(); });
   }
   else if(state.adminView === 'payments'){
     root.innerHTML = `<div class="title"><h1>Payment Management</h1><p>Atur nomor tujuan untuk metode <strong>manual</strong> dan link checkout untuk metode <strong>otomatis</strong>. Perubahan langsung diterapkan ke halaman pembayaran.</p></div>
@@ -2033,7 +2080,7 @@ function renderAdminView(){
           </div>
         </div>`).join('')}
       </div>`;
-    root.querySelectorAll('[data-pm]').forEach(b=>b.onclick=()=>{ const m=state.paymentMethods[b.dataset.pm]; m.enabled=!m.enabled; addAudit('payment_method_update',`${m.id} → ${m.enabled}`); toast(`${m.name} (${m.mode}) ${m.enabled?'diaktifkan':'dinonaktifkan'}`); renderAdminView(); });
+    root.querySelectorAll('[data-pm]').forEach(b=>b.onclick=()=>{ const m=state.paymentMethods[b.dataset.pm]; m.enabled=!m.enabled; addAudit('payment_method_update',`${m.id} → ${m.enabled}`); saveRemoteSetting('paymentMethods'); toast(`${m.name} (${m.mode}) ${m.enabled?'diaktifkan':'dinonaktifkan'}`); renderAdminView(); });
     root.querySelectorAll('[data-pm-save]').forEach(b=>b.onclick=()=>{
       const i = Number(b.dataset.pmSave);
       const m = state.paymentMethods[i];
@@ -2043,6 +2090,7 @@ function renderAdminView(){
         const numEl = root.querySelector(`[data-pm-num="${i}"]`);
         m.number = numEl ? numEl.value.trim() : m.number;
         addAudit('payment_method_update', `${m.id} nomor=${m.number} a.n. ${m.owner}`);
+        saveRemoteSetting('paymentMethods');
         toast(`Nomor ${m.name} Manual disimpan.`);
       } else {
         const linkEl = root.querySelector(`[data-pm-link="${i}"]`);
@@ -2050,6 +2098,7 @@ function renderAdminView(){
         if(val && !/^https?:\/\//i.test(val)){ toast('Link harus diawali https:// atau http://', false); return; }
         m.link = val;
         addAudit('payment_method_update', `${m.id} link=${m.link||'(kosong)'}`);
+        saveRemoteSetting('paymentMethods');
         toast(`Link ${m.name} Otomatis disimpan.`);
       }
       renderAdminView();
@@ -2311,7 +2360,7 @@ function renderAdminView(){
       };
       fr.readAsDataURL(f);
     };
-    document.getElementById('br-music-en').onclick = () => { state.music.enabled = !state.music.enabled; syncBgmUI(); toast(`Musik web ${state.music.enabled?'diaktifkan':'dinonaktifkan'}.`); renderAdminView(); };
+    document.getElementById('br-music-en').onclick = () => { state.music.enabled = !state.music.enabled; syncBgmUI(); saveRemoteSetting('music'); toast(`Musik web ${state.music.enabled?'diaktifkan':'dinonaktifkan'}.`); renderAdminView(); };
     document.getElementById('br-music-vol').oninput = e => { const v = Number(e.target.value)||0; document.getElementById('br-music-vpct').textContent = v+'%'; setBgmVolume(v); };
     document.getElementById('br-music-file').onchange = e => {
       const f = e.target.files && e.target.files[0];
@@ -2322,18 +2371,18 @@ function renderAdminView(){
         if(!state.music.title || state.music.title === 'RAS Ambient Theme') state.music.title = f.name.replace(/\.[^.]+$/, '');
         const aud = document.getElementById('bgm-audio');
         if(aud){ aud.src = state.music.url; if(state.music.playing){ _stopFallbackPad(); aud.play().catch(()=>{}); } }
-        syncBgmUI(); toast('Musik custom di-upload & diterapkan!'); renderAdminView();
+        syncBgmUI(); saveRemoteSetting('music'); toast('Musik custom di-upload & diterapkan!'); renderAdminView();
       };
       fr.readAsDataURL(f);
     };
     const clrMusic = document.getElementById('br-music-clear');
-    if(clrMusic) clrMusic.onclick = () => { state.music.url=''; state.music.title='RAS Ambient Theme'; const aud=document.getElementById('bgm-audio'); if(aud){ aud.pause(); aud.removeAttribute('src'); } syncBgmUI(); toast('Kembali ke musik ambient bawaan.'); renderAdminView(); };
-    root.querySelectorAll('[data-logo-ratio]').forEach(btn=>btn.onclick=()=>{ b.logoRatio=btn.dataset.logoRatio; applyBranding(); toast(`Rasio logo diatur ke ${b.logoRatio}`); renderAdminView(); });
-    root.querySelectorAll('[data-banner-ratio]').forEach(btn=>btn.onclick=()=>{ b.bannerRatio=btn.dataset.bannerRatio; applyBranding(); toast(`Rasio banner diatur ke ${b.bannerRatio}`); renderAdminView(); });
+    if(clrMusic) clrMusic.onclick = () => { state.music.url=''; state.music.title='RAS Ambient Theme'; const aud=document.getElementById('bgm-audio'); if(aud){ aud.pause(); aud.removeAttribute('src'); } syncBgmUI(); saveRemoteSetting('music'); toast('Kembali ke musik ambient bawaan.'); renderAdminView(); };
+    root.querySelectorAll('[data-logo-ratio]').forEach(btn=>btn.onclick=()=>{ b.logoRatio=btn.dataset.logoRatio; applyBranding(); saveRemoteSetting('branding'); toast(`Rasio logo diatur ke ${b.logoRatio}`); renderAdminView(); });
+    root.querySelectorAll('[data-banner-ratio]').forEach(btn=>btn.onclick=()=>{ b.bannerRatio=btn.dataset.bannerRatio; applyBranding(); saveRemoteSetting('branding'); toast(`Rasio banner diatur ke ${b.bannerRatio}`); renderAdminView(); });
     const clrLogo = document.getElementById('br-logo-clear');
-    if(clrLogo) clrLogo.onclick = () => { b.logoUrl=''; applyBranding(); toast('Logo direset ke huruf.'); renderAdminView(); };
+    if(clrLogo) clrLogo.onclick = () => { b.logoUrl=''; applyBranding(); saveRemoteSetting('branding'); toast('Logo direset ke huruf.'); renderAdminView(); };
     const clrBanner = document.getElementById('br-banner-clear');
-    if(clrBanner) clrBanner.onclick = () => { b.bannerUrl=''; applyBranding(); toast('Banner custom dihapus.'); renderAdminView(); };
+    if(clrBanner) clrBanner.onclick = () => { b.bannerUrl=''; applyBranding(); saveRemoteSetting('branding'); toast('Banner custom dihapus.'); renderAdminView(); };
 
     document.getElementById('br-form').onsubmit = e=>{
       e.preventDefault();
@@ -2355,6 +2404,8 @@ function renderAdminView(){
       if(mu){ state.music.url = mu; _bgmEmbedKey=''; const p = parseMusicSource(mu); const aud = document.getElementById('bgm-audio'); if(p.kind==='audio' && aud){ aud.src = p.url; if(state.music.playing){ _stopFallbackPad(); aud.play().catch(()=>{}); } } else if(state.music.playing){ if(aud) aud.pause(); _stopFallbackPad(); _mountEmbed(p); } }
       applyBranding();
       addAudit('branding_update', `${b.appName} · logo=${b.logoUrl?'custom':'default'} · banner=${b.bannerUrl?'custom':'default'}`);
+      saveRemoteSetting('branding');
+      saveRemoteSetting('music');
       toast('Branding diterapkan ke seluruh website!');
       renderAdminView();
     };
@@ -2570,11 +2621,12 @@ function renderAdminView(){
       state.pendingHtmlUpdate = null;
       applyBranding();
       addAudit('app_update', `v${newVer}${fileLabel} · ${note}`);
+      saveRemoteSetting('branding');
       toast(`Versi diperbarui ke v${newVer}${fileLabel}!`);
       renderAdminView();
     };
     const etaClr = document.getElementById('gs-eta-clear');
-    if(etaClr) etaClr.onclick = ()=>{ state.maintenanceEta=''; toast('Estimasi maintenance dihapus.'); renderAdminView(); };
+    if(etaClr) etaClr.onclick = ()=>{ state.maintenanceEta=''; saveRemoteSetting('maintenanceEta'); toast('Estimasi maintenance dihapus.'); renderAdminView(); };
     document.getElementById('gis-en').onclick = ()=>{ g.enabled=!g.enabled; applyBranding(); addAudit('gis_update',`GIS=${g.enabled}`); toast(`Google Identity Services ${g.enabled?'diaktifkan':'dinonaktifkan'}.`); renderAdminView(); };
     document.getElementById('gis-copy-origin').onclick = ()=>{ const o=document.getElementById('gis-origin').value.trim(); if(navigator.clipboard) navigator.clipboard.writeText(o).catch(()=>{}); toast('Authorized Origin disalin!'); };
     document.getElementById('gs-form').onsubmit = e=>{
@@ -2594,6 +2646,8 @@ function renderAdminView(){
       g.oneTap = document.getElementById('gis-onetap').checked;
       applyBranding();
       addAudit('site_settings', `Maintenance=${state.maintenance} · GIS=${g.enabled&&g.clientId?'aktif':'nonaktif'}`);
+      saveRemoteSetting('maintenance');
+      saveRemoteSetting('maintenanceEta');
       toast('Global Settings & GIS disimpan!');
       renderAdminView();
     };
@@ -2623,8 +2677,8 @@ document.addEventListener('click', (e) => {
 
 loadSupabaseConfig();
 if(state.supabase.url && state.supabase.anonKey){
-  window.addEventListener('DOMContentLoaded', ()=>initSupabaseClient());
-  initSupabaseClient();
+  window.addEventListener('DOMContentLoaded', ()=>initSupabaseClient().then(()=>loadRemoteSettings()));
+  initSupabaseClient().then(()=>loadRemoteSettings());
 }
 applyBranding();
 goRoute('public');
