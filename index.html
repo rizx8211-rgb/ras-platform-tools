@@ -4,6 +4,12 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>RAS — RizxND AI Studio</title>
+<meta name="theme-color" content="#0e0f11">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link id="ras-favicon" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23ef4444'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-family='system-ui,sans-serif' font-weight='800' font-size='34' fill='%23fff'%3ER%3C/text%3E%3C/svg%3E">
+<link id="ras-manifest" rel="manifest" href="">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
 <style>
 :root{
@@ -295,7 +301,38 @@ th{color:var(--muted);font-weight:500;white-space:nowrap}
 .compare figcaption{font-size:.78rem;color:var(--muted);margin-bottom:6px}
 .compare img{width:100%;max-height:260px;object-fit:contain;border-radius:4px}
 
-#toasts{position:fixed;right:14px;bottom:14px;display:grid;gap:8px;z-index:60;pointer-events:none}
+
+/* Upgraded UX: Drag-Drop, Before/After Slider, Modal, Notif Bell, Queue */
+.drop.dragover{border-color:var(--accent)!important;background:rgba(239,68,68,0.10)!important;transform:scale(1.005)}
+.ba-wrap{position:relative;width:100%;max-height:420px;overflow:hidden;border-radius:12px;border:1px solid rgba(255,255,255,0.14);background:#090a0c;user-select:none;touch-action:none}
+.ba-wrap img{display:block;width:100%;max-height:420px;object-fit:contain;pointer-events:none}
+.ba-after{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.ba-after img{position:absolute;top:0;left:0;width:100%;height:100%;object-fit:contain}
+.ba-divider{position:absolute;top:0;bottom:0;width:2px;background:#fff;box-shadow:0 0 12px rgba(0,0,0,0.9);pointer-events:none;z-index:4}
+.ba-handle{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:30px;height:30px;border-radius:50%;background:rgba(14,15,18,0.88);border:1.5px solid #fff;color:#fff;display:grid;place-items:center;font-size:11px;font-weight:700;box-shadow:0 4px 14px rgba(0,0,0,0.6)}
+.ba-range{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:ew-resize;z-index:6;margin:0}
+.ba-label{position:absolute;top:10px;padding:3px 9px;border-radius:999px;font-size:.7rem;font-weight:600;background:rgba(10,11,14,0.72);border:1px solid rgba(255,255,255,0.2);color:#fff;z-index:5;pointer-events:none;backdrop-filter:blur(8px)}
+.ba-label.left{left:10px}.ba-label.right{right:10px}
+.queue-list{display:grid;gap:8px;margin-top:10px}
+.queue-item{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:10px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.09)}
+.queue-item.selected{border-color:var(--accent);background:rgba(239,68,68,0.08)}
+.queue-thumb{width:42px;height:42px;border-radius:7px;object-fit:cover;background:rgba(0,0,0,0.4);flex-shrink:0;display:grid;place-items:center;font-size:.7rem;color:var(--muted);border:1px solid rgba(255,255,255,0.08)}
+.notif-wrap{position:relative}
+.notif-btn{position:relative;width:34px;height:34px;border-radius:8px;border:1px solid var(--line);background:rgba(255,255,255,0.04);color:var(--text);display:grid;place-items:center;cursor:pointer;transition:border-color .15s}
+.notif-btn:hover{border-color:var(--muted)}
+.notif-dot{position:absolute;top:-4px;right:-4px;min-width:16px;height:16px;padding:0 4px;border-radius:999px;background:var(--accent);color:#fff;font-size:.64rem;font-weight:700;display:grid;place-items:center;line-height:1}
+.notif-pop{position:absolute;top:42px;right:0;width:min(340px,calc(100vw - 28px));max-height:380px;overflow-y:auto;border-radius:14px;padding:12px;background:rgba(16,18,22,0.96);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);border:1px solid rgba(255,255,255,0.14);box-shadow:0 20px 44px rgba(0,0,0,0.72);z-index:55;display:grid;gap:8px}
+.modal-backdrop{position:fixed;inset:0;background:rgba(0,0,0,0.72);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);z-index:90;display:grid;place-items:center;padding:16px}
+.modal-card{width:100%;max-width:420px;border-radius:16px;padding:22px;background:linear-gradient(155deg,rgba(26,28,33,0.96),rgba(14,15,18,0.96));border:1px solid rgba(255,255,255,0.16);box-shadow:0 24px 56px rgba(0,0,0,0.8);display:grid;gap:14px}
+.modal-card h3{font-size:1.05rem;color:#fff}
+.modal-card p{font-size:.86rem;color:var(--muted);line-height:1.5}
+.copy-chip{display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:6px;border:1px solid rgba(255,255,255,0.18);background:rgba(255,255,255,0.06);color:#fff;font-size:.72rem;cursor:pointer;font-weight:500}
+.copy-chip:hover{border-color:var(--accent)}
+.meta-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px;margin-top:8px}
+.meta-cell{padding:10px 12px;border-radius:10px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08)}
+.meta-cell .mk{font-size:.7rem;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.meta-cell .mv{font-size:.86rem;color:#fff;font-weight:600;margin-top:2px;word-break:break-word}
+#toasts{position:fixed;right:14px;bottom:14px;display:grid;gap:8px;z-index:95;pointer-events:none}
 .toast{background:var(--surface);border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:var(--r);padding:10px 14px;font-size:.84rem;box-shadow:0 8px 24px rgba(0,0,0,.4)}
 .toast.bad{border-left-color:var(--bad)}
 </style>
@@ -348,7 +385,8 @@ th{color:var(--muted);font-weight:500;white-space:nowrap}
     <nav id="u-nav"></nav>
     <div class="side-foot">
       <span class="mono" id="u-email">—</span>
-      <button class="btn ghost sm" data-route="public">Keluar ke Beranda</button>
+      <button class="btn ghost sm" data-route="public">Ke Beranda</button>
+      <button class="btn danger sm" id="u-logout-btn">Logout Akun</button>
     </div>
   </aside>
   <div class="main">
@@ -360,6 +398,13 @@ th{color:var(--muted);font-weight:500;white-space:nowrap}
       <div class="row">
         <span class="tag" id="u-token-badge">0 token</span>
         <span class="tag ok hidden" id="u-vip-badge">VIP</span>
+        <div class="notif-wrap">
+          <button type="button" class="notif-btn" id="u-notif-btn" aria-label="Notifikasi" title="Notifikasi">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>
+            <span id="u-notif-dot" class="notif-dot hidden">0</span>
+          </button>
+          <div id="u-notif-pop" class="notif-pop hidden"></div>
+        </div>
       </div>
     </header>
     <main class="content" id="u-root"></main>
@@ -445,6 +490,16 @@ th{color:var(--muted);font-weight:500;white-space:nowrap}
   <input id="bgm-vol" class="bgm-vol" type="range" min="0" max="100" value="35" aria-label="Volume musik">
   <span id="bgm-pct" class="bgm-pct">35%</span>
 </div>
+<div id="ras-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="ras-modal-title">
+  <div class="modal-card">
+    <h3 id="ras-modal-title">Konfirmasi</h3>
+    <p id="ras-modal-msg">Apakah kamu yakin ingin melanjutkan?</p>
+    <div class="row" style="justify-content:flex-end;gap:8px">
+      <button type="button" class="btn ghost sm" id="ras-modal-cancel">Batal</button>
+      <button type="button" class="btn sm" id="ras-modal-ok">Lanjutkan</button>
+    </div>
+  </div>
+</div>
 <div id="toasts" aria-live="polite"></div>
 
 <script>
@@ -460,7 +515,9 @@ const state = {
   userView: 'home',
   adminView: 'dashboard',
   selectedTool: 'photo-enhancer',
-  secretCode: '882210',
+  secretCodeHash: '3f88fc51bfe644466a4b06b7cb127ad736cf38e4b47e77d665a5c4fb9c9a57d0',
+  adminWhitelist: ['rizx8211@gmail.com'],
+  adminLoginAt: 0,
   secretEnabled: true,
   maxAttempts: 5,
   failedAttempts: 0,
@@ -627,6 +684,18 @@ const state = {
   staticPage: null,
   lastCheckout: null,
   uploadedDataUrl: null,
+  uploadQueue: [],
+  activeQueueIdx: 0,
+  localResult: null,
+  editingToolIdx: -1,
+  editingAnnIdx: -1,
+  notifOpen: false,
+  readNotifIds: [],
+  redeemedByUser: {},
+  trialClaimed: {},
+  dailyCheckin: {},
+  vipUntil: {},
+  pwaPrompt: null,
 };
 
 const ADMIN_NAV = [
@@ -676,7 +745,201 @@ function toast(msg, ok=true){
 }
 function addAudit(action, detail, sev='info'){
   state.audit.unshift({ time: nowStr(), actor: state.actor.email || 'system', action, detail, sev });
+  if(state.audit.length > 200) state.audit.length = 200;
+  saveLocalState();
 }
+
+/* --- LOCAL PERSISTENCE, SHA-256, MODAL & COPY HELPERS --- */
+const LOCAL_STATE_KEY = 'ras_local_state_v1';
+
+async function sha256Hex(str){
+  if(window.crypto && window.crypto.subtle){
+    const buf = await window.crypto.subtle.digest('SHA-256', new TextEncoder().encode(String(str)));
+    return Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padStart(2,'0')).join('');
+  }
+  // Fallback minimal deterministic hash only if WebCrypto unavailable (non-HTTPS file://)
+  let h1 = 0xdeadbeef ^ str.length, h2 = 0x41c6ce57 ^ str.length;
+  for(let i = 0, ch; i < str.length; i++){
+    ch = str.charCodeAt(i);
+    h1 = Math.imul(h1 ^ ch, 2654435761);
+    h2 = Math.imul(h2 ^ ch, 1597334677);
+  }
+  return ((h2>>>0).toString(16).padStart(8,'0') + (h1>>>0).toString(16).padStart(8,'0'));
+}
+
+function saveLocalState(){
+  try{
+    localStorage.setItem(LOCAL_STATE_KEY, JSON.stringify({
+      favorites: Array.from(state.favorites || []),
+      userHistory: (state.userHistory || []).slice(0, 100),
+      audit: (state.audit || []).slice(0, 200),
+      notifications: (state.notifications || []).slice(0, 100),
+      announcements: (state.announcements || []).slice(0, 50),
+      readNotifIds: (state.readNotifIds || []).slice(0, 200),
+      redeemedByUser: state.redeemedByUser || {},
+      trialClaimed: state.trialClaimed || {},
+      dailyCheckin: state.dailyCheckin || {},
+      vipUntil: state.vipUntil || {},
+      adminWhitelist: state.adminWhitelist || [],
+      secretCodeHash: state.secretCodeHash || '',
+      secretEnabled: state.secretEnabled,
+      maxAttempts: state.maxAttempts,
+      sessionMinutes: state.sessionMinutes,
+      updateHistory: (state.updateHistory || []).slice(0, 50),
+      providers: (state.providers || []).slice(0, 50),
+      webhooks: (state.webhooks || []).slice(0, 50),
+      webhookLogs: (state.webhookLogs || []).slice(0, 100),
+    }));
+  }catch(_){}
+}
+
+function loadLocalState(){
+  try{
+    const raw = localStorage.getItem(LOCAL_STATE_KEY);
+    if(!raw) return;
+    const d = JSON.parse(raw);
+    if(Array.isArray(d.favorites)) state.favorites = new Set(d.favorites);
+    if(Array.isArray(d.userHistory)) state.userHistory = d.userHistory;
+    if(Array.isArray(d.audit)) state.audit = d.audit;
+    if(Array.isArray(d.notifications)) state.notifications = d.notifications;
+    if(Array.isArray(d.announcements)) state.announcements = d.announcements;
+    if(Array.isArray(d.readNotifIds)) state.readNotifIds = d.readNotifIds;
+    if(d.redeemedByUser && typeof d.redeemedByUser === 'object') state.redeemedByUser = d.redeemedByUser;
+    if(d.trialClaimed && typeof d.trialClaimed === 'object') state.trialClaimed = d.trialClaimed;
+    if(d.dailyCheckin && typeof d.dailyCheckin === 'object') state.dailyCheckin = d.dailyCheckin;
+    if(d.vipUntil && typeof d.vipUntil === 'object') state.vipUntil = d.vipUntil;
+    if(Array.isArray(d.adminWhitelist) && d.adminWhitelist.length) state.adminWhitelist = d.adminWhitelist;
+    if(typeof d.secretCodeHash === 'string' && d.secretCodeHash) state.secretCodeHash = d.secretCodeHash;
+    if(typeof d.secretEnabled === 'boolean') state.secretEnabled = d.secretEnabled;
+    if(typeof d.maxAttempts === 'number') state.maxAttempts = d.maxAttempts;
+    if(typeof d.sessionMinutes === 'number') state.sessionMinutes = d.sessionMinutes;
+    if(Array.isArray(d.updateHistory)) state.updateHistory = d.updateHistory;
+    if(Array.isArray(d.providers)) state.providers = d.providers;
+    if(Array.isArray(d.webhooks)) state.webhooks = d.webhooks;
+    if(Array.isArray(d.webhookLogs)) state.webhookLogs = d.webhookLogs;
+  }catch(_){}
+}
+
+function copyText(text, label='Teks'){
+  const val = String(text ?? '');
+  if(!val) return;
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(val).then(()=>toast(`${label} disalin!`)).catch(()=>fallbackCopy(val, label));
+  } else {
+    fallbackCopy(val, label);
+  }
+}
+function fallbackCopy(val, label){
+  const ta = document.createElement('textarea');
+  ta.value = val; ta.style.position = 'fixed'; ta.style.opacity = '0';
+  document.body.appendChild(ta); ta.select();
+  try{ document.execCommand('copy'); toast(`${label} disalin!`); }catch(_){ toast('Gagal menyalin otomatis.', false); }
+  ta.remove();
+}
+
+function confirmAction({ title='Konfirmasi', message='Apakah kamu yakin?', confirmText='Lanjutkan', danger=true }={}){
+  return new Promise(resolve=>{
+    const wrap = document.getElementById('ras-modal');
+    const tEl = document.getElementById('ras-modal-title');
+    const mEl = document.getElementById('ras-modal-msg');
+    const okBtn = document.getElementById('ras-modal-ok');
+    const cancelBtn = document.getElementById('ras-modal-cancel');
+    if(!wrap || !okBtn || !cancelBtn){ resolve(true); return; }
+    tEl.textContent = title;
+    mEl.textContent = message;
+    okBtn.textContent = confirmText;
+    okBtn.className = danger ? 'btn sm danger' : 'btn sm';
+    if(danger){ okBtn.style.background = 'var(--bad)'; okBtn.style.borderColor = 'var(--bad)'; okBtn.style.color = '#1a0707'; }
+    else { okBtn.style.background = ''; okBtn.style.borderColor = ''; okBtn.style.color = ''; }
+    wrap.classList.remove('hidden');
+    const done = (val) => {
+      wrap.classList.add('hidden');
+      okBtn.onclick = null; cancelBtn.onclick = null; wrap.onclick = null;
+      resolve(val);
+    };
+    okBtn.onclick = ()=>done(true);
+    cancelBtn.onclick = ()=>done(false);
+    wrap.onclick = (e)=>{ if(e.target === wrap) done(false); };
+  });
+}
+
+function getUserNotifications(){
+  const u = state.currentUser;
+  if(!u) return [];
+  const email = (u.email || '').toLowerCase();
+  return (state.notifications || []).filter(n=>{
+    const tgt = String(n.target || 'all').trim().toLowerCase();
+    if(tgt === 'all' || tgt === 'semua') return true;
+    if(tgt === 'vip') return !!u.vip;
+    return tgt === email;
+  });
+}
+
+function renderNotifBell(){
+  const dot = document.getElementById('u-notif-dot');
+  const pop = document.getElementById('u-notif-pop');
+  if(!dot || !pop) return;
+  const list = getUserNotifications();
+  const unread = list.filter(n=>!state.readNotifIds.includes(n.id)).length;
+  dot.textContent = unread > 9 ? '9+' : String(unread);
+  dot.classList.toggle('hidden', unread === 0);
+  pop.classList.toggle('hidden', !state.notifOpen);
+  if(state.notifOpen){
+    pop.innerHTML = `<div class="row" style="justify-content:space-between;align-items:center">
+      <strong style="font-size:.86rem;color:#fff">Notifikasi (${list.length})</strong>
+      ${unread > 0 ? `<button type="button" class="copy-chip" id="notif-mark-all">Tandai dibaca</button>` : ''}
+    </div>
+    ${list.length ? list.map(n=>{
+      const isRead = state.readNotifIds.includes(n.id);
+      return `<div class="glass-row" style="flex-direction:column;align-items:flex-start;gap:3px;padding:9px 11px;${isRead?'opacity:.65':'border-color:rgba(239,68,68,.35)'}">
+        <div class="row" style="justify-content:space-between;width:100%">
+          <strong style="font-size:.8rem;color:#fff">${esc(n.title)}</strong>
+          <span class="muted" style="font-size:.68rem">${esc(n.time||'')}</span>
+        </div>
+        ${n.body ? `<span class="muted" style="font-size:.76rem">${esc(n.body)}</span>` : ''}
+      </div>`;
+    }).join('') : `<p class="muted" style="font-size:.78rem;padding:8px 2px">Belum ada notifikasi untuk akun kamu.</p>`}`;
+    const markAll = document.getElementById('notif-mark-all');
+    if(markAll) markAll.onclick = ()=>{
+      list.forEach(n=>{ if(!state.readNotifIds.includes(n.id)) state.readNotifIds.push(n.id); });
+      saveLocalState();
+      renderNotifBell();
+    };
+  }
+}
+
+function todayKeyWib(){
+  try{
+    return new Intl.DateTimeFormat('en-CA', { timeZone:'Asia/Jakarta', year:'numeric', month:'2-digit', day:'2-digit' }).format(new Date());
+  }catch(_){
+    return new Date().toISOString().slice(0,10);
+  }
+}
+
+function isUserVipActive(u){
+  if(!u) return false;
+  const email = (u.email || '').toLowerCase();
+  const until = state.vipUntil && state.vipUntil[email];
+  if(until && Date.now() > Number(until)){
+    u.vip = false;
+    return false;
+  }
+  return !!u.vip;
+}
+
+function addUserHistoryEntry(toolName, cost=0, status='Selesai'){
+  state.userHistory.unshift({ time: nowStr(), tool: toolName, cost, status });
+  if(state.userHistory.length > 100) state.userHistory.length = 100;
+  saveLocalState();
+}
+
+function formatBytes(bytes){
+  const n = Number(bytes)||0;
+  if(n < 1024) return n + ' B';
+  if(n < 1048576) return (n/1024).toFixed(1) + ' KB';
+  return (n/1048576).toFixed(2) + ' MB';
+}
+
 
 /* --- SUPABASE CONNECTION ENGINE --- */
 const SB_STORAGE_KEY = 'ras_supabase_config';
@@ -711,6 +974,18 @@ function clearSupabaseConfig(){
   try{ localStorage.removeItem(SB_STORAGE_KEY); }catch(_){}
 }
 
+function syncCurrentUserVipFromTransactions(){
+  const u = state.currentUser;
+  if(!u || !u.email) return;
+  const emailLower = u.email.toLowerCase();
+  const paidTxs = state.transactions.filter(t => (t.email||'').toLowerCase() === emailLower && t.status === 'paid');
+  if(paidTxs.length > 0){
+    u.vip = true;
+    const bonusSum = paidTxs.reduce((s, t) => s + (Number(t.bonus)||0), 0);
+    if(bonusSum > u.tokens) u.tokens = bonusSum;
+  }
+}
+
 function _applySbSession(session){
   if(session && session.user){
     const u = session.user;
@@ -722,6 +997,7 @@ function _applySbSession(session){
       vip: false,
       tokens: 0,
     };
+    syncCurrentUserVipFromTransactions();
   } else {
     state.supabase.sessionEmail = '';
   }
@@ -766,7 +1042,7 @@ async function initSupabaseClient(){
 /* --- SINKRONISASI PENGATURAN ADMIN <-> SUPABASE --- */
 const SYNC_KEYS = [
   'branding', 'music', 'maintenance', 'maintenanceEta', 'whatsappAdmin',
-  'tools', 'vipPackages', 'paymentMethods', 'redeemCodes', 'announcements'
+  'tools', 'vipPackages', 'paymentMethods', 'redeemCodes', 'announcements', 'notifications', 'transactions'
 ];
 
 async function loadRemoteSettings(){
@@ -779,6 +1055,7 @@ async function loadRemoteSettings(){
         state[row.key] = row.value;
       }
     });
+    syncCurrentUserVipFromTransactions();
     applyBranding();
     if(state.route === 'public') renderPublic();
     if(state.route === 'user-dash'){ renderUserNav(); renderUserView(); }
@@ -1090,6 +1367,39 @@ function applyBranding(){
       el.style.backgroundPosition = '';
     }
   });
+  // Dynamic Favicon & PWA Manifest following active branding/logo
+  const fav = document.getElementById('ras-favicon');
+  if(fav){
+    if(b.logoUrl){
+      fav.type = b.logoUrl.startsWith('data:image/svg') ? 'image/svg+xml' : 'image/png';
+      fav.href = b.logoUrl;
+    } else {
+      const ch = encodeURIComponent((b.appName||'R').slice(0,1).toUpperCase());
+      const ac = encodeURIComponent(b.accent||'#ef4444');
+      fav.type = 'image/svg+xml';
+      fav.href = `data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='${ac}'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-family='system-ui,sans-serif' font-weight='800' font-size='34' fill='%23fff'%3E${ch}%3C/text%3E%3C/svg%3E`;
+    }
+  }
+  const mf = document.getElementById('ras-manifest');
+  if(mf){
+    try{
+      const manifestObj = {
+        name: b.fullName || 'RizxND AI Studio',
+        short_name: b.appName || 'RAS',
+        start_url: '.',
+        display: 'standalone',
+        background_color: b.bg || '#0e0f11',
+        theme_color: b.accent || '#ef4444',
+      };
+      const blob = new Blob([JSON.stringify(manifestObj)], { type:'application/manifest+json' });
+      if(mf.dataset.blobUrl) URL.revokeObjectURL(mf.dataset.blobUrl);
+      const u = URL.createObjectURL(blob);
+      mf.dataset.blobUrl = u;
+      mf.href = u;
+    }catch(_){}
+  }
+  const metaTc = document.querySelector('meta[name="theme-color"]');
+  if(metaTc) metaTc.setAttribute('content', b.bg || '#0e0f11');
   syncBgmUI();
   document.querySelectorAll('[data-bind="appName"]').forEach(el=>el.textContent=b.appName);
   document.querySelectorAll('[data-bind="fullName"]').forEach(el=>el.textContent=b.fullName);
@@ -1254,15 +1564,35 @@ const closeUSide = ()=>{ uSide.classList.remove('open'); uScrim.classList.add('h
 document.getElementById('u-close').onclick = closeUSide;
 uScrim.onclick = closeUSide;
 
+document.getElementById('u-logout-btn').onclick = async ()=>{
+  const ok = await confirmAction({ title:'Logout Akun?', message:'Sesi Google/Supabase kamu akan dikeluarkan dari perangkat ini.', confirmText:'Logout', danger:true });
+  if(!ok) return;
+  try{ if(window._sb && window._sb.auth) await window._sb.auth.signOut(); }catch(_){}
+  state.currentUser = null;
+  state.supabase.sessionEmail = '';
+  state.notifOpen = false;
+  state.uploadQueue = [];
+  state.localResult = null;
+  toast('Berhasil logout dari akun.');
+  goRoute('public');
+};
+document.getElementById('u-notif-btn').onclick = (e)=>{
+  e.stopPropagation();
+  state.notifOpen = !state.notifOpen;
+  renderNotifBell();
+};
+
 function renderUserNav(){
   const u = state.currentUser;
   if(!u){ goRoute('user-login'); return; }
+  isUserVipActive(u);
   document.getElementById('u-token-badge').textContent = `${u.tokens} token`;
   document.getElementById('u-vip-badge').classList.toggle('hidden', !u.vip);
   document.getElementById('u-email').textContent = u.email;
   const nav = document.getElementById('u-nav');
   nav.innerHTML = USER_NAV.map(i=>`<button class="nav-btn ${state.userView===i.id?'active':''}" data-unav="${i.id}">${i.label}</button>`).join('');
   nav.querySelectorAll('[data-unav]').forEach(b=>b.onclick=()=>{ state.userView=b.dataset.unav; closeUSide(); renderUserNav(); renderUserView(); });
+  renderNotifBell();
 }
 
 function renderUserView(){
@@ -1429,15 +1759,46 @@ function renderUserView(){
           <span class="muted" style="font-size:.76rem;margin-left:auto">Rasio asli selalu dipertahankan (no auto-crop)</span>
         </div>` : ''}
 
+        ${(isLocal || ['Image Compression','Format Converter','Image Crop','Image Resize','Image Sharpen','Image Denoise'].includes(activeMode)) ? `
+        <div id="local-opts" class="grid3" style="padding:12px 14px;border-radius:12px;background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.08)">
+          ${['Image Compression','Format Converter'].includes(activeMode) ? `
+          <label>Kualitas Output (<span id="lq-val">${state.toolSettings.quality??82}%</span>)
+            <input type="range" id="local-quality" min="10" max="100" value="${state.toolSettings.quality??82}" style="padding:0;accent-color:var(--accent)">
+          </label>` : ''}
+          ${activeMode==='Image Resize' ? `
+          <label>Lebar (px)<input type="number" id="local-w" min="16" max="8000" value="${state.toolSettings.resizeW||1280}"></label>
+          <label>Tinggi (px, opsional)<input type="number" id="local-h" min="16" max="8000" placeholder="Auto (jaga rasio)" value="${state.toolSettings.resizeH||''}"></label>` : ''}
+          ${activeMode==='Image Crop' ? `
+          <label>Rasio Crop Tengah
+            <select id="local-crop-ratio">
+              ${['1:1','4:5','16:9','9:16','4:3'].map(r=>`<option value="${r}" ${(state.toolSettings.cropRatio||'1:1')===r?'selected':''}>${r}</option>`).join('')}
+            </select>
+          </label>` : ''}
+          ${['Image Sharpen','Image Denoise'].includes(activeMode) ? `
+          <label>Kekuatan Efek (<span id="ls-val">${state.toolSettings.strength??50}%</span>)
+            <input type="range" id="local-strength" min="10" max="100" value="${state.toolSettings.strength??50}" style="padding:0;accent-color:var(--accent)">
+          </label>` : ''}
+          ${activeMode==='Format Converter' || activeMode==='File Converter' ? `
+          <label>Konversi ke Format
+            <select id="local-conv-fmt">
+              <option value="image/webp" ${(state.toolSettings.convFmt||'image/webp')==='image/webp'?'selected':''}>WEBP</option>
+              <option value="image/jpeg" ${(state.toolSettings.convFmt||'image/webp')==='image/jpeg'?'selected':''}>JPG</option>
+              <option value="image/png" ${(state.toolSettings.convFmt||'image/webp')==='image/png'?'selected':''}>PNG</option>
+            </select>
+          </label>` : ''}
+          <span class="muted" style="font-size:.74rem;align-self:end">Mode lokal berjalan langsung di browser (0 token, tanpa upload ke server).</span>
+        </div>` : ''}
+
         ${!available ? `<div class="alert warn">${(state.maintenance||t.maint)?`<strong>Tool terkunci karena Maintenance.</strong> Fitur ini tidak dapat digunakan sementara waktu.${state.maintenanceEta?`<br><span class="mono">Estimasi buka/pulih: ${esc(formatEta(state.maintenanceEta))}</span>`:''}`:!t.enabled?'Modul dinonaktifkan oleh admin.':'Fitur ini sedang disiapkan dan belum dapat digunakan. Token tidak akan dipotong.'}</div>` : `
-          <div class="drop">
+          <div class="drop" id="tool-drop">
             <input type="file" id="tool-file" ${t.batch?'multiple':''}>
             <p><strong>Pilih atau seret file${t.batch?' (mendukung batch / multiple upload)':''}</strong></p>
             <p class="muted" style="font-size:.78rem">Format: ${(t.formats||['MEDIA']).join(', ')} · Maks ${t.maxMb} MB · Biaya: <strong>${t.cost===0?'Gratis':t.cost+' token'}</strong></p>
           </div>
           <div id="tool-preview"></div>
+          <div id="tool-result"></div>
           <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:10px">
-            <span class="muted" style="font-size:.82rem">Biaya sebelum proses: <strong style="color:#fff">${t.cost===0?'Gratis':t.cost+' token'}</strong> (dipotong hanya jika berhasil)</span>
+            <span class="muted" style="font-size:.82rem">Biaya sebelum proses: <strong style="color:#fff">${(isLocal||['Image Compression','Format Converter','Image Crop','Image Resize','Image Sharpen','Image Denoise'].includes(activeMode))?'Gratis (Local Engine)':(t.cost===0?'Gratis':t.cost+' token')}</strong></span>
             <button class="btn" id="run-tool-btn">Proses ${activeMode}</button>
           </div>
         `}
@@ -1494,42 +1855,283 @@ function renderUserView(){
       state.selectedTool=b.dataset.pickTool; state.toolOpen=true; state.uploadedDataUrl=null; renderUserView(); window.scrollTo({top:0,behavior:'instant'});
     });
     const favBtn = document.getElementById('fav-toggle');
-    if(favBtn) favBtn.onclick = ()=>{ if(state.favorites.has(t.slug)) state.favorites.delete(t.slug); else state.favorites.add(t.slug); renderUserView(); };
+    if(favBtn) favBtn.onclick = ()=>{ if(state.favorites.has(t.slug)) state.favorites.delete(t.slug); else state.favorites.add(t.slug); saveLocalState(); renderUserView(); };
     const smEl = document.getElementById('set-mode');
-    if(smEl) smEl.onchange = e=>{ state.toolSettings.mode = e.target.value; renderUserView(); };
+    if(smEl) smEl.onchange = e=>{ state.toolSettings.mode = e.target.value; state.localResult = null; renderUserView(); };
     const sr = document.getElementById('set-res'); if(sr) sr.onchange = e=>{ state.toolSettings.resolution = e.target.value; };
     const sf = document.getElementById('set-fmt'); if(sf) sf.onchange = e=>{ state.toolSettings.format = e.target.value; };
     const swD = document.getElementById('sw-detail'); if(swD) swD.onclick = ()=>{ state.toolSettings.detailEnhance=!state.toolSettings.detailEnhance; renderUserView(); };
     const swN = document.getElementById('sw-noise'); if(swN) swN.onclick = ()=>{ state.toolSettings.noiseReduce=!state.toolSettings.noiseReduce; renderUserView(); };
+    const lq = document.getElementById('local-quality');
+    if(lq) lq.oninput = e=>{ state.toolSettings.quality = Number(e.target.value)||82; const v=document.getElementById('lq-val'); if(v) v.textContent=state.toolSettings.quality+'%'; };
+    const ls = document.getElementById('local-strength');
+    if(ls) ls.oninput = e=>{ state.toolSettings.strength = Number(e.target.value)||50; const v=document.getElementById('ls-val'); if(v) v.textContent=state.toolSettings.strength+'%'; };
+    const lw = document.getElementById('local-w'); if(lw) lw.oninput = e=>{ state.toolSettings.resizeW = Number(e.target.value)||1280; };
+    const lh = document.getElementById('local-h'); if(lh) lh.oninput = e=>{ state.toolSettings.resizeH = e.target.value; };
+    const lcr = document.getElementById('local-crop-ratio'); if(lcr) lcr.onchange = e=>{ state.toolSettings.cropRatio = e.target.value; };
+    const lcf = document.getElementById('local-conv-fmt'); if(lcf) lcf.onchange = e=>{ state.toolSettings.convFmt = e.target.value; };
 
-    const fileInput = document.getElementById('tool-file');
-    if(fileInput){
-      fileInput.onchange = e=>{
-        const f = e.target.files?.[0]; if(!f) return;
-        const sizeKb = (f.size/1024).toFixed(1);
-        const box = document.getElementById('tool-preview');
-        if(f.type.startsWith('image/')){
-          const r = new FileReader();
-          r.onload = ()=>{
-            state.uploadedDataUrl = r.result;
-            const img = new Image();
-            img.onload = ()=>{
-              box.innerHTML = `<div class="glass-row"><div><strong style="color:#fff">${f.name}</strong><div class="muted mono" style="font-size:.76rem">${img.width}×${img.height}px · ${f.type} · ${sizeKb} KB · Rasio ${(img.width/img.height).toFixed(2)}</div></div><span class="tag ok">Terdeteksi</span></div>`;
-            };
-            img.src = r.result;
+    const renderQueuePreview = () => {
+      const box = document.getElementById('tool-preview');
+      if(!box) return;
+      if(!state.uploadQueue.length){ box.innerHTML = ''; return; }
+      box.innerHTML = `<div class="row" style="justify-content:space-between;margin-top:8px">
+        <span class="muted" style="font-size:.76rem">Antrean File (${state.uploadQueue.length})</span>
+        ${state.uploadQueue.length > 1 ? `<button type="button" class="copy-chip" id="q-clear-all">Hapus Semua</button>` : ''}
+      </div>
+      <div class="queue-list">${state.uploadQueue.map((item, idx)=>`
+        <div class="queue-item ${idx===state.activeQueueIdx?'selected':''}" data-q-sel="${idx}" style="cursor:pointer">
+          ${item.dataUrl && item.type.startsWith('image/')
+            ? `<img src="${item.dataUrl}" class="queue-thumb" alt="">`
+            : `<div class="queue-thumb">${(item.name.split('.').pop()||'FILE').slice(0,4).toUpperCase()}</div>`}
+          <div class="grow" style="min-width:0">
+            <div style="font-weight:600;font-size:.82rem;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(item.name)}</div>
+            <div class="muted mono" style="font-size:.72rem">${formatBytes(item.size)}${item.meta?` · ${item.meta}`:''}</div>
+          </div>
+          <button type="button" class="btn ghost sm" data-q-rm="${idx}" style="padding:0 8px;min-height:26px" aria-label="Hapus file">×</button>
+        </div>`).join('')}
+      </div>`;
+      const clr = document.getElementById('q-clear-all');
+      if(clr) clr.onclick = ()=>{ state.uploadQueue=[]; state.activeQueueIdx=0; state.uploadedDataUrl=null; state.localResult=null; renderQueuePreview(); const rEl=document.getElementById('tool-result'); if(rEl) rEl.innerHTML=''; };
+      box.querySelectorAll('[data-q-sel]').forEach(el=>el.onclick=(e)=>{
+        if(e.target.closest('[data-q-rm]')) return;
+        state.activeQueueIdx = Number(el.dataset.qSel);
+        const cur = state.uploadQueue[state.activeQueueIdx];
+        state.uploadedDataUrl = cur?.dataUrl || null;
+        state.localResult = null;
+        renderQueuePreview();
+        const rEl=document.getElementById('tool-result'); if(rEl) rEl.innerHTML='';
+      });
+      box.querySelectorAll('[data-q-rm]').forEach(btn=>btn.onclick=(e)=>{
+        e.stopPropagation();
+        const i = Number(btn.dataset.qRm);
+        state.uploadQueue.splice(i,1);
+        if(state.activeQueueIdx >= state.uploadQueue.length) state.activeQueueIdx = Math.max(0, state.uploadQueue.length-1);
+        state.uploadedDataUrl = state.uploadQueue[state.activeQueueIdx]?.dataUrl || null;
+        state.localResult = null;
+        renderQueuePreview();
+      });
+    };
+
+    const renderLocalResult = () => {
+      const rBox = document.getElementById('tool-result');
+      if(!rBox || !state.localResult) return;
+      const res = state.localResult;
+      if(res.kind === 'meta'){
+        rBox.innerHTML = `<div class="panel" style="margin-top:10px;display:grid;gap:8px">
+          <div class="row" style="justify-content:space-between"><strong style="color:#fff">${esc(res.title)}</strong><span class="tag ok">Local Engine</span></div>
+          <div class="meta-grid">${res.rows.map(([k,v])=>`<div class="meta-cell"><div class="mk">${esc(k)}</div><div class="mv mono">${esc(v)}</div></div>`).join('')}</div>
+        </div>`;
+      } else if(res.kind === 'image'){
+        const diffPct = res.origSize ? Math.round(((res.origSize - res.newSize) / res.origSize) * 100) : 0;
+        const sizeInfo = diffPct > 0 ? `Hemat ${diffPct}%` : diffPct < 0 ? `+${Math.abs(diffPct)}%` : 'Sama';
+        rBox.innerHTML = `<div class="panel" style="margin-top:10px;display:grid;gap:12px">
+          <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px">
+            <div><strong style="color:#fff">Hasil ${esc(res.mode)}</strong><div class="muted mono" style="font-size:.74rem">${res.width}×${res.height}px · ${formatBytes(res.origSize)} → ${formatBytes(res.newSize)} (${sizeInfo})</div></div>
+            <a class="btn sm" href="${res.outUrl}" download="${esc(res.outName)}">Download Hasil</a>
+          </div>
+          <div class="ba-wrap" id="ba-slider">
+            <img src="${res.origUrl}" alt="Sebelum">
+            <div class="ba-after" id="ba-after" style="clip-path:inset(0 0 0 50%)">
+              <img src="${res.outUrl}" alt="Sesudah">
+            </div>
+            <span class="ba-label left">Before</span>
+            <span class="ba-label right">After</span>
+            <div class="ba-divider" id="ba-divider" style="left:50%"><div class="ba-handle">⇄</div></div>
+            <input type="range" class="ba-range" id="ba-range" min="0" max="100" value="50" aria-label="Geser perbandingan sebelum dan sesudah">
+          </div>
+        </div>`;
+        const rng = document.getElementById('ba-range');
+        const aft = document.getElementById('ba-after');
+        const div = document.getElementById('ba-divider');
+        if(rng && aft && div){
+          rng.oninput = e=>{
+            const v = e.target.value;
+            aft.style.clipPath = `inset(0 0 0 ${v}%)`;
+            div.style.left = v + '%';
           };
-          r.readAsDataURL(f);
-        } else {
-          box.innerHTML = `<div class="glass-row"><div><strong style="color:#fff">${f.name}</strong><div class="muted mono" style="font-size:.76rem">${f.type||'unknown'} · ${sizeKb} KB</div></div><span class="tag ok">File Siap</span></div>`;
         }
-      };
+      }
+    };
+
+    const ingestFiles = (fileList) => {
+      const files = Array.from(fileList || []);
+      if(!files.length) return;
+      if(!t.batch) state.uploadQueue = [];
+      files.forEach(f=>{
+        if(f.size > (t.maxMb || 50) * 1024 * 1024){
+          toast(`${f.name} melebihi batas ${t.maxMb} MB.`, false);
+          return;
+        }
+        const entry = {
+          file: f,
+          name: f.name,
+          size: f.size,
+          type: f.type || 'application/octet-stream',
+          lastModified: f.lastModified,
+          dataUrl: null,
+          width: 0,
+          height: 0,
+          duration: 0,
+          meta: ''
+        };
+        state.uploadQueue.push(entry);
+        const idx = state.uploadQueue.length - 1;
+        if(f.type.startsWith('image/')){
+          const fr = new FileReader();
+          fr.onload = ()=>{
+            entry.dataUrl = String(fr.result || '');
+            const im = new Image();
+            im.onload = ()=>{
+              entry.width = im.naturalWidth;
+              entry.height = im.naturalHeight;
+              entry.meta = `${im.naturalWidth}×${im.naturalHeight}px · Rasio ${(im.naturalWidth/im.naturalHeight).toFixed(2)}`;
+              if(idx === state.activeQueueIdx) state.uploadedDataUrl = entry.dataUrl;
+              renderQueuePreview();
+            };
+            im.src = entry.dataUrl;
+          };
+          fr.readAsDataURL(f);
+        } else if(f.type.startsWith('video/')){
+          const url = URL.createObjectURL(f);
+          const v = document.createElement('video');
+          v.preload = 'metadata';
+          v.onloadedmetadata = ()=>{
+            entry.width = v.videoWidth;
+            entry.height = v.videoHeight;
+            entry.duration = v.duration;
+            entry.meta = `${v.videoWidth}×${v.videoHeight}px · ${Math.round(v.duration)}d`;
+            URL.revokeObjectURL(url);
+            renderQueuePreview();
+          };
+          v.src = url;
+        }
+      });
+      state.activeQueueIdx = Math.max(0, Math.min(state.activeQueueIdx, state.uploadQueue.length - 1));
+      state.localResult = null;
+      renderQueuePreview();
+    };
+
+    renderQueuePreview();
+    renderLocalResult();
+
+    const dropEl = document.getElementById('tool-drop');
+    const fileInput = document.getElementById('tool-file');
+    if(fileInput){ fileInput.onchange = e=>ingestFiles(e.target.files); }
+    if(dropEl){
+      ['dragenter','dragover'].forEach(ev=>dropEl.addEventListener(ev, e=>{ e.preventDefault(); dropEl.classList.add('dragover'); }));
+      ['dragleave','drop'].forEach(ev=>dropEl.addEventListener(ev, e=>{ e.preventDefault(); dropEl.classList.remove('dragover'); }));
+      dropEl.addEventListener('drop', e=>{ if(e.dataTransfer && e.dataTransfer.files) ingestFiles(e.dataTransfer.files); });
     }
+
+    const applyConvKernel = (ctx, w, h, kernel, divisor=1) => {
+      const src = ctx.getImageData(0,0,w,h);
+      const out = ctx.createImageData(w,h);
+      const s = src.data, d = out.data;
+      for(let y=1; y<h-1; y++){
+        for(let x=1; x<w-1; x++){
+          let r=0, g=0, b=0, ki=0;
+          for(let ky=-1; ky<=1; ky++){
+            for(let kx=-1; kx<=1; kx++){
+              const p = ((y+ky)*w + (x+kx))*4;
+              const k = kernel[ki++];
+              r += s[p]*k; g += s[p+1]*k; b += s[p+2]*k;
+            }
+          }
+          const idx = (y*w + x)*4;
+          d[idx] = Math.max(0, Math.min(255, r/divisor));
+          d[idx+1] = Math.max(0, Math.min(255, g/divisor));
+          d[idx+2] = Math.max(0, Math.min(255, b/divisor));
+          d[idx+3] = s[idx+3];
+        }
+      }
+      ctx.putImageData(out, 0, 0);
+    };
 
     const runBtn = document.getElementById('run-tool-btn');
     if(runBtn){
       runBtn.onclick = ()=>{
-        if(isLocal){
-          toast(`${activeMode}: hubungkan engine pemrosesan lokal untuk menjalankan aksi ini.`, false);
+        const localModes = ['Image Metadata Viewer','Image Information','Video Information','File Size Checker','Format Detector','File Converter','Image Compression','Format Converter','Image Crop','Image Resize','Image Sharpen','Image Denoise'];
+        const item = state.uploadQueue[state.activeQueueIdx];
+        if(localModes.includes(activeMode)){
+          if(!item){ toast('Pilih atau seret file terlebih dahulu.', false); return; }
+          if(['Image Metadata Viewer','Image Information','Video Information','File Size Checker','Format Detector'].includes(activeMode)){
+            const ext = (item.name.split('.').pop() || 'unknown').toUpperCase();
+            const ratio = (item.width && item.height) ? `${(item.width/item.height).toFixed(2)} (${item.width>item.height?'Landscape':item.width<item.height?'Portrait':'Square'})` : '—';
+            const rows = [
+              ['Nama File', item.name],
+              ['Format / Ext', ext],
+              ['MIME Type', item.type],
+              ['Ukuran', `${formatBytes(item.size)} (${item.size.toLocaleString('id-ID')} B)`],
+              ['Dimensi', (item.width && item.height) ? `${item.width} × ${item.height} px` : '—'],
+              ['Aspek Rasio', ratio],
+              ['Diubah Terakhir', item.lastModified ? new Date(item.lastModified).toLocaleString('id-ID') : '—'],
+            ];
+            if(item.duration) rows.push(['Durasi Video', `${item.duration.toFixed(1)} detik`]);
+            state.localResult = { kind:'meta', title:`Info File — ${activeMode}`, rows };
+            addUserHistoryEntry(`${t.name}: ${activeMode}`, 0, 'Selesai (Local)');
+            renderLocalResult();
+            toast(`Analisis ${activeMode} selesai.`);
+            return;
+          }
+          if(!item.type.startsWith('image/') || !item.dataUrl){
+            toast('Mode pemrosesan lokal ini membutuhkan file gambar (JPG/PNG/WEBP).', false);
+            return;
+          }
+          const img = new Image();
+          img.onload = ()=>{
+            let dw = img.naturalWidth, dh = img.naturalHeight;
+            let sx = 0, sy = 0, sw = dw, sh = dh;
+            if(activeMode === 'Image Resize'){
+              const targetW = Math.max(16, Math.min(8000, Number(state.toolSettings.resizeW) || dw));
+              const rawH = Number(state.toolSettings.resizeH);
+              if(rawH > 0){ dw = targetW; dh = Math.max(16, Math.min(8000, rawH)); }
+              else { dh = Math.max(1, Math.round((targetW / img.naturalWidth) * img.naturalHeight)); dw = targetW; }
+            } else if(activeMode === 'Image Crop'){
+              const parts = (state.toolSettings.cropRatio || '1:1').split(':').map(Number);
+              const targetR = parts[0] / parts[1];
+              const curR = sw / sh;
+              if(curR > targetR){ const nw = Math.round(sh * targetR); sx = Math.round((sw - nw)/2); sw = nw; }
+              else { const nh = Math.round(sw / targetR); sy = Math.round((sh - nh)/2); sh = nh; }
+              dw = sw; dh = sh;
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = dw; canvas.height = dh;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, sx, sy, sw, sh, 0, 0, dw, dh);
+            if(activeMode === 'Image Sharpen'){
+              const str = (Number(state.toolSettings.strength)||50) / 100;
+              applyConvKernel(ctx, dw, dh, [0,-str,0,-str,1+4*str,-str,0,-str,0], 1);
+            } else if(activeMode === 'Image Denoise'){
+              const passes = Math.max(1, Math.round(((Number(state.toolSettings.strength)||50)/100)*2));
+              for(let p=0; p<passes; p++) applyConvKernel(ctx, dw, dh, [1,1,1,1,2,1,1,1,1], 10);
+            }
+            const outMime = (activeMode==='Format Converter'||activeMode==='File Converter')
+              ? (state.toolSettings.convFmt || 'image/webp')
+              : (activeMode==='Image Compression' ? 'image/jpeg' : item.type==='image/png'?'image/png':'image/webp');
+            const extMap = {'image/webp':'webp','image/jpeg':'jpg','image/png':'png'};
+            const q = Math.max(0.1, Math.min(1, (Number(state.toolSettings.quality)||82)/100));
+            canvas.toBlob(blob=>{
+              if(!blob){ toast('Gagal memproses gambar di browser.', false); return; }
+              const outUrl = URL.createObjectURL(blob);
+              const baseName = item.name.replace(/\.[^.]+$/, '');
+              state.localResult = {
+                kind:'image',
+                mode: activeMode,
+                origUrl: item.dataUrl,
+                outUrl,
+                outName: `${baseName}-${activeMode.toLowerCase().replace(/[^a-z0-9]+/g,'-')}.${extMap[outMime]||'webp'}`,
+                origSize: item.size,
+                newSize: blob.size,
+                width: dw,
+                height: dh
+              };
+              addUserHistoryEntry(`${t.name}: ${activeMode}`, 0, 'Selesai (Local)');
+              renderLocalResult();
+              toast(`${activeMode} selesai! Geser slider untuk membandingkan.`);
+            }, outMime, q);
+          };
+          img.src = item.dataUrl;
           return;
         }
         toast(`Endpoint ${t.endpoint} belum terhubung ke backend produksi. Token tidak dipotong.`, false);
@@ -1545,7 +2147,19 @@ function renderUserView(){
   else if(state.userView === 'account'){
     const activeMethods = state.paymentMethods.filter(m=>m.enabled && !m.maint);
     root.innerHTML = `
-      <div class="title"><h1>Akun, VIP &amp; Pembayaran</h1><p>Tukar kode redeem atau pilih paket VIP sesuai kebutuhanmu.</p></div>
+      <div class="title"><h1>Akun, VIP &amp; Pembayaran</h1><p>Klaim trial, bonus harian, tukar kode redeem, atau pilih paket VIP sesuai kebutuhanmu.</p></div>
+      <div class="grid2" style="margin-bottom:18px">
+        <div class="panel" style="display:grid;gap:8px;align-content:start">
+          <div class="row" style="justify-content:space-between"><strong>Free Trial VIP 3 Hari</strong><span class="tag ${state.trialClaimed[(state.currentUser.email||'').toLowerCase()]?'':'ok'}">${state.trialClaimed[(state.currentUser.email||'').toLowerCase()]?'Sudah Diklaim':'1x per Akun'}</span></div>
+          <p class="muted" style="font-size:.8rem">Cobain akses penuh fitur VIP selama 3×24 jam secara gratis tanpa kartu pembayaran.</p>
+          <button type="button" class="btn sm" id="claim-trial-btn" style="justify-self:start" ${state.trialClaimed[(state.currentUser.email||'').toLowerCase()]?'disabled':''}>${state.trialClaimed[(state.currentUser.email||'').toLowerCase()]?'Trial Sudah Digunakan':'Klaim Trial 3 Hari'}</button>
+        </div>
+        <div class="panel" style="display:grid;gap:8px;align-content:start">
+          <div class="row" style="justify-content:space-between"><strong>Bonus Check-In Harian</strong><span class="tag ${state.dailyCheckin[(state.currentUser.email||'').toLowerCase()]===todayKeyWib()?'':'on'}">${state.dailyCheckin[(state.currentUser.email||'').toLowerCase()]===todayKeyWib()?'Besok Lagi':'+10 Token'}</span></div>
+          <p class="muted" style="font-size:.8rem">Login dan klaim token gratis setiap hari (reset otomatis 00:00 WIB).</p>
+          <button type="button" class="btn ghost sm" id="claim-daily-btn" style="justify-self:start" ${state.dailyCheckin[(state.currentUser.email||'').toLowerCase()]===todayKeyWib()?'disabled':''}>${state.dailyCheckin[(state.currentUser.email||'').toLowerCase()]===todayKeyWib()?'Sudah Klaim Hari Ini':'Klaim +10 Token'}</button>
+        </div>
+      </div>
       <div class="panel" style="margin-bottom:20px">
         <h2 style="margin-bottom:10px">Tukar Kode Redeem</h2>
         <form id="redeem-form" class="row">
@@ -1569,25 +2183,87 @@ function renderUserView(){
         <div id="co-pkg-info" style="margin-top:12px"></div>
         <div id="co-method-info" style="margin-top:10px"></div>
         ${state.lastCheckout ? (() => {
-          const lc = state.lastCheckout;
-          const pm = state.paymentMethods.find(x=>x.id===lc.methodId);
-          const waUrl = buildWaConfirmLink(lc);
+          const liveTx = state.transactions.find(t=>t.code===state.lastCheckout.code) || state.lastCheckout;
+          const pm = state.paymentMethods.find(x=>x.id===liveTx.methodId);
+          const waUrl = buildWaConfirmLink(liveTx);
           const waBtn = waUrl
             ? `<div class="row" style="margin-top:10px;gap:8px;flex-wrap:wrap"><a href="${esc(waUrl)}" target="_blank" rel="noopener noreferrer" class="btn sm" style="background:#22c55e;border-color:#22c55e;color:#052e16">Konfirmasi Sudah Bayar (Chat WA Admin)</a></div>`
-            : `<div class="muted" style="margin-top:8px;font-size:.78rem">Nomor WhatsApp Admin belum diatur. Hubungi admin untuk aktivasi order <strong>${lc.code}</strong>.</div>`;
-          if(lc.mode === 'manual'){
-            return `<div class="alert warn" style="margin-top:14px">Transaksi <strong>${lc.code}</strong> dibuat (status: <strong>pending</strong> · ${rupiah(lc.amount)} via ${lc.method.toUpperCase()} Manual). Silakan transfer ke <strong class="mono">${esc(pm?.number||lc.number||'-')}</strong> a.n. <strong>${esc(pm?.owner||lc.owner||'-')}</strong>, lalu klik tombol di bawah untuk konfirmasi.${waBtn}</div>`;
+            : `<div class="muted" style="margin-top:8px;font-size:.78rem">Nomor WhatsApp Admin belum diatur. Hubungi admin untuk aktivasi order <strong>${liveTx.code}</strong>.</div>`;
+          if(liveTx.status === 'paid'){
+            return `<div class="alert ok" style="margin-top:14px"><strong>VIP Kamu Sudah Aktif!</strong> Pembayaran untuk transaksi <strong>${liveTx.code}</strong> (${esc(liveTx.pkg)} · ${rupiah(liveTx.amount)}) telah dikonfirmasi admin.</div>`;
           }
-          const url = (pm?.link || lc.link || '').trim();
-          return `<div class="alert warn" style="margin-top:14px">Transaksi <strong>${lc.code}</strong> dibuat (status: <strong>pending</strong> · ${rupiah(lc.amount)} via ${lc.method.toUpperCase()} Otomatis). ${url ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer" style="color:#fff;text-decoration:underline;font-weight:600">Buka Link Pembayaran →</a>` : `Link pembayaran sedang disiapkan, silakan coba beberapa saat lagi atau pilih metode lain.`}${waBtn}</div>`;
+          if(liveTx.status === 'failed'){
+            return `<div class="alert" style="margin-top:14px"><strong>Pembayaran Gagal.</strong> Transaksi <strong>${liveTx.code}</strong> tidak masuk / ditolak oleh admin.${liveTx.note?` Alasan: ${esc(liveTx.note)}`:''} Silakan buat transaksi baru atau hubungi admin.${waBtn}</div>`;
+          }
+          if(liveTx.mode === 'manual'){
+            const destNum = pm?.number || liveTx.number || '-';
+            return `<div class="alert warn" style="margin-top:14px">Transaksi <strong>${liveTx.code}</strong> <button type="button" class="copy-chip" data-copy="${esc(liveTx.code)}" data-copy-lbl="Kode order">Salin Kode</button> (status: <strong>Pending</strong> · ${rupiah(liveTx.amount)} via ${liveTx.method.toUpperCase()} Manual). Transfer ke <strong class="mono">${esc(destNum)}</strong> <button type="button" class="copy-chip" data-copy="${esc(destNum)}" data-copy-lbl="Nomor tujuan">Salin Nomor</button> a.n. <strong>${esc(pm?.owner||liveTx.owner||'-')}</strong>.${waBtn}</div>`;
+          }
+          const url = (pm?.link || liveTx.link || '').trim();
+          return `<div class="alert warn" style="margin-top:14px">Transaksi <strong>${liveTx.code}</strong> (status: <strong>Pending</strong> — menunggu konfirmasi admin · ${rupiah(liveTx.amount)} via ${liveTx.method.toUpperCase()} Otomatis). ${url ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer" style="color:#fff;text-decoration:underline;font-weight:600">Buka Link Pembayaran →</a>` : `Link pembayaran sedang disiapkan, silakan coba beberapa saat lagi atau pilih metode lain.`}${waBtn}</div>`;
         })() : ''}
-      </div>`;
+      </div>
+      ${(()=>{
+        const myTxs = state.transactions.filter(t=>(t.email||'').toLowerCase()===(state.currentUser.email||'').toLowerCase());
+        const statusBadge = st => st==='paid' ? '<span class="tag ok">VIP kamu sudah aktif</span>' : st==='failed' ? '<span class="tag bad">Gagal</span>' : '<span class="tag warn">Pending</span>';
+        return `<div class="panel" style="margin-top:20px">
+          <h2 style="margin-bottom:10px">Riwayat Transaksi Saya (${myTxs.length})</h2>
+          ${myTxs.length ? `<div class="table-wrap"><table><thead><tr><th>Kode</th><th>Paket</th><th>Nominal</th><th>Metode</th><th>Status</th><th>Waktu</th></tr></thead>
+          <tbody>${myTxs.map(t=>`<tr><td class="mono">${esc(t.code)}</td><td>${esc(t.pkg)}</td><td>${rupiah(t.amount)}</td><td style="text-transform:uppercase">${esc(t.method)} (${esc(t.mode)})</td><td>${statusBadge(t.status)}</td><td>${esc(t.time)}</td></tr>`).join('')}</tbody></table></div>`
+          : `<p class="muted" style="font-size:.84rem">Belum ada riwayat transaksi.</p>`}
+        </div>`;
+      })()}`;
+    const trialBtn = document.getElementById('claim-trial-btn');
+    if(trialBtn) trialBtn.onclick = ()=>{
+      const email = (state.currentUser.email||'').toLowerCase();
+      if(state.trialClaimed[email]){ toast('Trial VIP 3 hari sudah pernah diklaim.', false); return; }
+      state.trialClaimed[email] = true;
+      state.vipUntil[email] = Date.now() + 3*24*60*60*1000;
+      state.currentUser.vip = true;
+      state.currentUser.tokens += 15;
+      addAudit('vip_trial_claim', `${email} klaim trial VIP 3 hari (+15 token)`);
+      addUserHistoryEntry('VIP Free Trial 3 Hari', 0, 'Aktif');
+      saveLocalState();
+      toast('Trial VIP 3 hari + 15 token berhasil diaktifkan!');
+      renderUserNav(); renderUserView();
+    };
+    const dailyBtn = document.getElementById('claim-daily-btn');
+    if(dailyBtn) dailyBtn.onclick = ()=>{
+      const email = (state.currentUser.email||'').toLowerCase();
+      const tk = todayKeyWib();
+      if(state.dailyCheckin[email] === tk){ toast('Bonus harian sudah diklaim hari ini.', false); return; }
+      state.dailyCheckin[email] = tk;
+      state.currentUser.tokens += 10;
+      addUserHistoryEntry('Check-In Harian', 0, '+10 token');
+      saveLocalState();
+      toast('Check-in berhasil: +10 token!');
+      renderUserNav(); renderUserView();
+    };
+    root.querySelectorAll('[data-copy]').forEach(btn=>btn.onclick=()=>copyText(btn.dataset.copy, btn.dataset.copyLbl||'Teks'));
+
     document.getElementById('redeem-form').onsubmit = e=>{
       e.preventDefault();
       const val = document.getElementById('redeem-input').value.trim().toUpperCase();
+      const email = (state.currentUser.email||'').toLowerCase();
       const c = state.redeemCodes.find(x=>x.code===val && x.active && x.used<x.max);
       if(!c){ toast('Kode tidak valid atau sudah habis.', false); return; }
-      c.used++; state.currentUser.tokens += c.tokens; if(c.vipDays>0) state.currentUser.vip = true;
+      if(c.expiresAt && new Date(c.expiresAt + 'T23:59:59+07:00').getTime() < Date.now()){
+        toast('Kode redeem ini sudah kedaluwarsa.', false); return;
+      }
+      const usedArr = state.redeemedByUser[email] || [];
+      if(usedArr.includes(val)){ toast('Kamu sudah pernah menukar kode ini.', false); return; }
+      c.used++;
+      usedArr.push(val);
+      state.redeemedByUser[email] = usedArr;
+      state.currentUser.tokens += c.tokens;
+      if(c.vipDays>0){
+        state.currentUser.vip = true;
+        const base = Math.max(Date.now(), Number(state.vipUntil[email]||0));
+        state.vipUntil[email] = base + c.vipDays*24*60*60*1000;
+      }
+      saveRemoteSetting('redeemCodes');
+      saveLocalState();
+      addUserHistoryEntry(`Redeem ${val}`, 0, `+${c.tokens} tok`);
       toast(`Berhasil: +${c.tokens} token, +${c.vipDays} hari VIP!`);
       renderUserNav(); renderUserView();
     };
@@ -1597,9 +2273,10 @@ function renderUserView(){
       const method = state.paymentMethods.find(m=>m.id===document.getElementById('co-method').value);
       if(!pkg || !method) return;
       const code = 'RAS-' + Math.random().toString(36).slice(2,6).toUpperCase() + '-' + Math.random().toString(36).slice(2,6).toUpperCase();
-      const tx = { code, email:state.currentUser.email, pkg:pkg.name, amount:pkg.price, method:method.name.toLowerCase(), methodId:method.id, mode:method.mode, number:method.number, owner:method.owner, link:method.link, status:'pending', time:nowStr() };
+      const tx = { code, email:state.currentUser.email, pkg:pkg.name, bonus:pkg.bonus||0, amount:pkg.price, method:method.name.toLowerCase(), methodId:method.id, mode:method.mode, number:method.number, owner:method.owner, link:method.link, status:'pending', time:nowStr() };
       state.transactions.unshift(tx);
       state.lastCheckout = tx;
+      saveRemoteSetting('transactions');
       addAudit('payment_created', `${code} (${rupiah(pkg.price)}) menunggu konfirmasi resmi`);
       toast(`Transaksi ${code} dibuat (status pending).`);
       renderUserView();
@@ -1612,9 +2289,11 @@ function renderUserView(){
       if(!m){ box.innerHTML=''; return; }
       if(m.mode === 'manual'){
         box.innerHTML = `<div class="glass" style="padding:12px 14px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
-          <div><div class="muted" style="font-size:.76rem">Nomor / Tujuan Transfer (${esc(m.name)} Manual)</div><div class="mono" style="font-size:.95rem;font-weight:600;color:#fff">${esc(m.number||'-')}</div><div class="muted" style="font-size:.76rem">a.n. ${esc(m.owner||'-')}</div></div>
+          <div><div class="muted" style="font-size:.76rem">Nomor / Tujuan Transfer (${esc(m.name)} Manual)</div><div class="row" style="gap:8px"><div class="mono" style="font-size:.95rem;font-weight:600;color:#fff">${esc(m.number||'-')}</div>${m.number?`<button type="button" class="copy-chip" id="co-copy-num">Salin</button>`:''}</div><div class="muted" style="font-size:.76rem">a.n. ${esc(m.owner||'-')}</div></div>
           <span class="tag">Manual</span>
         </div>`;
+        const cp = document.getElementById('co-copy-num');
+        if(cp) cp.onclick = ()=>copyText(m.number, 'Nomor tujuan');
       } else {
         box.innerHTML = `<div class="glass" style="padding:12px 14px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
           <div style="min-width:0;flex:1"><div class="muted" style="font-size:.76rem">Link Pembayaran Otomatis (${esc(m.owner||'Gateway')})</div>${m.link ? `<div class="mono" style="font-size:.82rem;color:#fff;word-break:break-all">${esc(m.link)}</div>` : `<div class="muted" style="font-size:.82rem">Metode ini sedang disiapkan.</div>`}</div>
@@ -1645,7 +2324,7 @@ function renderUserView(){
 }
 
 /* --- 4. ADMIN GATE & LOGIN --- */
-document.getElementById('secret-form').addEventListener('submit', e=>{
+document.getElementById('secret-form').addEventListener('submit', async e=>{
   e.preventDefault();
   const val = document.getElementById('secret-input').value.trim();
   const err = document.getElementById('secret-err');
@@ -1654,15 +2333,18 @@ document.getElementById('secret-form').addEventListener('submit', e=>{
     err.textContent = 'Terlalu banyak percobaan gagal. Akses dikunci sementara.';
     err.classList.remove('hidden'); return;
   }
-  if(val === state.secretCode){
+  const hashed = await sha256Hex(val);
+  if(hashed === state.secretCodeHash){
     err.classList.add('hidden');
-    state.attempts.unshift({ time:nowStr(), type:'secret_code', ip:'server-verified', ok:true, reason:'ok' });
-    addAudit('admin_secret_verified', 'Gerbang Secret Admin Access terbuka');
+    state.failedAttempts = 0;
+    document.getElementById('attempts-left').textContent = String(state.maxAttempts);
+    state.attempts.unshift({ time:nowStr(), type:'secret_code', ip:'hash-verified', ok:true, reason:'ok' });
+    addAudit('admin_secret_verified', 'Gerbang Secret Admin Access terbuka (SHA-256)');
     toast('Kode rahasia valid.');
     goRoute('admin-login');
   } else {
     state.failedAttempts++;
-    state.attempts.unshift({ time:nowStr(), type:'secret_code', ip:'server-verified', ok:false, reason:'invalid_code' });
+    state.attempts.unshift({ time:nowStr(), type:'secret_code', ip:'hash-verified', ok:false, reason:'invalid_code' });
     addAudit('admin_secret_failed', `Percobaan gagal (${state.failedAttempts}/${state.maxAttempts})`, 'warn');
     document.getElementById('attempts-left').textContent = Math.max(0, state.maxAttempts - state.failedAttempts);
     err.textContent = 'Kode rahasia salah. Akses ditolak.';
@@ -1671,10 +2353,33 @@ document.getElementById('secret-form').addEventListener('submit', e=>{
   }
 });
 
+let _adminSessionTimer = null;
+function startAdminSessionWatcher(){
+  clearInterval(_adminSessionTimer);
+  _adminSessionTimer = setInterval(()=>{
+    if(state.route !== 'admin-panel' || !state.adminLoginAt) return;
+    const maxMs = Math.max(1, Number(state.sessionMinutes)||120) * 60 * 1000;
+    if(Date.now() - state.adminLoginAt >= maxMs){
+      state.actor = { email:'', role:'' };
+      state.adminLoginAt = 0;
+      document.getElementById('secret-input').value = '';
+      toast('Sesi admin berakhir otomatis. Silakan masuk ulang.', false);
+      goRoute('admin-secret');
+    }
+  }, 30000);
+}
+
 function enterAdmin(email, role){
+  const list = (state.adminWhitelist || []).map(x=>x.toLowerCase());
+  if(list.length && state.supabase.sessionEmail && !list.includes(state.supabase.sessionEmail.toLowerCase()) && role !== 'super_admin'){
+    toast('Email sesi Supabase kamu tidak ada di whitelist admin.', false);
+    return;
+  }
   state.actor = { email, role };
+  state.adminLoginAt = Date.now();
   document.getElementById('actor-email').textContent = email;
   document.getElementById('actor-role').textContent = role === 'super_admin' ? 'Super Admin' : 'Administrator';
+  startAdminSessionWatcher();
   goRoute('admin-panel');
 }
 document.getElementById('login-super').onclick = ()=>enterAdmin('rizx8211@gmail.com','super_admin');
@@ -1814,14 +2519,41 @@ function renderAdminView(){
     root.querySelectorAll('[data-perm]').forEach(cb=>cb.onchange=()=>{ if(cb.checked) state.rolePerms.admin.add(cb.dataset.perm); else state.rolePerms.admin.delete(cb.dataset.perm); addAudit('role_permissions_update',`admin: ${cb.dataset.perm} → ${cb.checked}`,'critical'); toast('Permission diperbarui'); });
   }
   else if(state.adminView === 'security'){
-    root.innerHTML = `<div class="title"><h1>Security & Secret Admin Access</h1><p>Ubah kode rahasia, batas percobaan, dan cabut sesi.</p></div>
+    root.innerHTML = `<div class="title"><h1>Security &amp; Secret Admin Access</h1><p>Kode rahasia disimpan dalam bentuk hash SHA-256 (bukan teks polos). Untuk keamanan produksi penuh, tetap validasi role admin melalui Supabase RLS / Edge Functions.</p></div>
+      <div class="alert warn" style="margin-bottom:14px">Auto-logout aktif setelah <strong>${state.sessionMinutes} menit</strong>. Whitelist email admin dipakai saat user juga login dengan Google/Supabase.</div>
       <form id="sec-form" class="form">
         <label class="check"><input type="checkbox" id="sec-en" ${state.secretEnabled?'checked':''}>Aktifkan Secret Admin Access</label>
-        <div class="grid3"><label>Batas percobaan<input type="number" id="sec-max" value="${state.maxAttempts}"></label><label>Durasi sesi (mnt)<input type="number" id="sec-dur" value="${state.sessionMinutes}"></label><label>Kode baru<input type="password" id="sec-new" placeholder="Kosong = tetap"></label></div>
-        <button class="btn" type="submit" style="justify-self:start">Simpan</button>
+        <div class="grid3">
+          <label>Batas percobaan<input type="number" min="1" max="20" id="sec-max" value="${state.maxAttempts}"></label>
+          <label>Auto-logout sesi (mnt)<input type="number" min="5" max="1440" id="sec-dur" value="${state.sessionMinutes}"></label>
+          <label>Kode rahasia baru<input type="password" id="sec-new" placeholder="Kosong = tetap"></label>
+        </div>
+        <label>Whitelist Email Admin (pisahkan koma)<input id="sec-wl" class="mono" value="${esc((state.adminWhitelist||[]).join(', '))}" placeholder="rizx8211@gmail.com, admin@domain.com"></label>
+        <div class="row" style="gap:8px">
+          <button class="btn" type="submit">Simpan Keamanan</button>
+          <button class="btn ghost sm" type="button" id="sec-reset-att">Reset Percobaan Gagal (${state.failedAttempts})</button>
+        </div>
       </form>
       <div class="section"><h2>Riwayat Percobaan Akses</h2><div class="table-wrap"><table><thead><tr><th>Waktu</th><th>Status</th><th>Alasan</th></tr></thead><tbody>${state.attempts.map(a=>`<tr><td>${a.time}</td><td><span class="tag ${a.ok?'ok':'bad'}">${a.ok?'Berhasil':'Ditolak'}</span></td><td>${a.reason}</td></tr>`).join('')}</tbody></table></div></div>`;
-    document.getElementById('sec-form').onsubmit = e=>{ e.preventDefault(); state.secretEnabled=document.getElementById('sec-en').checked; state.maxAttempts=Number(document.getElementById('sec-max').value)||5; const nc=document.getElementById('sec-new').value.trim(); if(nc.length>=4){ state.secretCode=nc; toast('Kode rahasia diganti.'); } else toast('Pengaturan disimpan.'); renderAdminView(); };
+    document.getElementById('sec-reset-att').onclick = ()=>{ state.failedAttempts = 0; document.getElementById('attempts-left').textContent = String(state.maxAttempts); toast('Counter percobaan gagal direset.'); renderAdminView(); };
+    document.getElementById('sec-form').onsubmit = async e=>{
+      e.preventDefault();
+      state.secretEnabled = document.getElementById('sec-en').checked;
+      state.maxAttempts = Math.max(1, Number(document.getElementById('sec-max').value)||5);
+      state.sessionMinutes = Math.max(5, Number(document.getElementById('sec-dur').value)||120);
+      state.adminWhitelist = document.getElementById('sec-wl').value.split(',').map(x=>x.trim().toLowerCase()).filter(Boolean);
+      const nc = document.getElementById('sec-new').value.trim();
+      if(nc.length >= 4){
+        state.secretCodeHash = await sha256Hex(nc);
+        addAudit('secret_code_changed', 'Hash SHA-256 kode admin diperbarui', 'critical');
+        toast('Kode rahasia diganti (disimpan sebagai SHA-256).');
+      } else {
+        addAudit('security_settings_update', `max=${state.maxAttempts}, session=${state.sessionMinutes}m`);
+        toast('Pengaturan keamanan disimpan.');
+      }
+      saveLocalState();
+      renderAdminView();
+    };
   }
   else if(state.adminView === 'tools'){
     root.innerHTML = `<div class="title"><h1>Tools Management</h1><p>Tambah, edit, duplikasi, hapus, atur urutan, resolusi, format file, limit harian, dan visibilitas seluruh modul AI Studio.</p></div>
@@ -1853,17 +2585,45 @@ function renderAdminView(){
         </form>
       </div>
       <div style="display:grid;gap:10px">${state.tools.map((t,i)=>`
-        <div class="glass-row" style="flex-wrap:wrap">
-          <div class="grow">
-            <div style="font-weight:600;color:#fff">#${t.sort??i+1} ${t.name} <span class="tag">${t.cat}</span> ${t.vipOnly?'<span class="tag on">VIP</span>':''} ${t.visible===false?'<span class="tag bad">Tersembunyi</span>':''}</div>
-            <div class="muted mono" style="font-size:.74rem">${t.endpoint||'(endpoint opsional)'} · ${t.cost} tok · limit ${t.dailyLimit??'-'}/hari · ${(t.formats||[]).join('/')}</div>
+        <div class="glass-row" style="flex-wrap:wrap;flex-direction:column;align-items:stretch;gap:10px">
+          <div class="row" style="justify-content:space-between;flex-wrap:wrap;width:100%">
+            <div class="grow">
+              <div style="font-weight:600;color:#fff">#${t.sort??i+1} ${esc(t.name)} <span class="tag">${esc(t.cat)}</span> ${t.vipOnly?'<span class="tag on">VIP</span>':''} ${t.visible===false?'<span class="tag bad">Tersembunyi</span>':''}</div>
+              <div class="muted mono" style="font-size:.74rem">${esc(t.endpoint||'(endpoint opsional)')} · ${t.cost} tok · limit ${t.dailyLimit??'-'}/hari · ${(t.formats||[]).join('/')}</div>
+            </div>
+            <div class="row">
+              <button class="lg-switch ${t.enabled?'on':''}" data-ten="${i}" aria-label="Toggle ${esc(t.name)}"></button>
+              <button class="btn ghost sm" data-tedit="${i}">${state.editingToolIdx===i?'Tutup':'Edit'}</button>
+              <button class="btn ghost sm" data-tmaint="${i}">${t.maint?'Tutup Maint':'Maint'}</button>
+              <button class="btn ghost sm" data-tdup="${i}">Duplikasi</button>
+              <button class="btn danger sm" data-tdel="${i}">Hapus</button>
+            </div>
           </div>
-          <div class="row">
-            <button class="lg-switch ${t.enabled?'on':''}" data-ten="${i}" aria-label="Toggle ${t.name}"></button>
-            <button class="btn ghost sm" data-tmaint="${i}">${t.maint?'Tutup Maint':'Maint'}</button>
-            <button class="btn ghost sm" data-tdup="${i}">Duplikasi</button>
-            <button class="btn danger sm" data-tdel="${i}">Hapus</button>
-          </div>
+          ${state.editingToolIdx===i ? `
+          <form data-tedit-form="${i}" class="form" style="max-width:none;padding-top:10px;border-top:1px solid rgba(255,255,255,0.1)">
+            <div class="grid3">
+              <label>Nama Modul<input id="et-name-${i}" value="${esc(t.name)}" required></label>
+              <label>Kategori<select id="et-cat-${i}">${['AI Photo','AI Video','AI Audio','Image Tools','Video Tools','Utilities'].map(c=>`<option ${t.cat===c?'selected':''}>${c}</option>`).join('')}</select></label>
+              <label>Provider<input id="et-prov-${i}" value="${esc(t.provider||'Kyzzz API')}"></label>
+            </div>
+            <label>Deskripsi<input id="et-desc-${i}" value="${esc(t.desc)}" required></label>
+            <div class="grid3">
+              <label>Endpoint API<input id="et-ep-${i}" class="mono" value="${esc(t.endpoint||'')}"></label>
+              <label>Biaya Token<input id="et-cost-${i}" type="number" min="0" value="${t.cost??0}"></label>
+              <label>Limit Harian<input id="et-lim-${i}" type="number" min="0" value="${t.dailyLimit??10}"></label>
+            </div>
+            <div class="grid3">
+              <label>Format File (koma)<input id="et-fmt-${i}" class="mono" value="${esc((t.formats||[]).join(', '))}"></label>
+              <label>Maks MB<input id="et-mb-${i}" type="number" min="1" value="${t.maxMb??50}"></label>
+              <label>Urutan<input id="et-sort-${i}" type="number" value="${t.sort??i+1}"></label>
+            </div>
+            <div class="row" style="gap:16px;flex-wrap:wrap">
+              <label class="check"><input id="et-vip-${i}" type="checkbox" ${t.vipOnly?'checked':''}>VIP Only</label>
+              <label class="check"><input id="et-vis-${i}" type="checkbox" ${t.visible!==false?'checked':''}>Tampil di AI Studio</label>
+              <label class="check"><input id="et-bat-${i}" type="checkbox" ${t.batch?'checked':''}>Batch Upload</label>
+              <button class="btn sm" type="submit" style="margin-left:auto">Simpan Perubahan</button>
+            </div>
+          </form>` : ''}
         </div>`).join('')}
       </div>`;
     document.getElementById('add-tool-form').onsubmit = e=>{
@@ -1893,7 +2653,44 @@ function renderAdminView(){
     root.querySelectorAll('[data-ten]').forEach(b=>b.onclick=()=>{ const t=state.tools[b.dataset.ten]; t.enabled=!t.enabled; addAudit('tool_toggle',`${t.slug} → ${t.enabled}`); saveRemoteSetting('tools'); toast(`${t.name} diperbarui`); renderAdminView(); });
     root.querySelectorAll('[data-tmaint]').forEach(b=>b.onclick=()=>{ const t=state.tools[b.dataset.tmaint]; t.maint=!t.maint; saveRemoteSetting('tools'); toast(`Maintenance ${t.name}: ${t.maint}`); renderAdminView(); });
     root.querySelectorAll('[data-tdup]').forEach(b=>b.onclick=()=>{ const src=state.tools[b.dataset.tdup]; const copy={...src, slug:src.slug+'-copy-'+Date.now().toString(36).slice(-3), name:src.name+' (Copy)', sort:(src.sort||1)+1}; state.tools.push(copy); addAudit('tool_duplicate',copy.slug); saveRemoteSetting('tools'); toast(`Modul "${src.name}" diduplikasi.`); renderAdminView(); });
-    root.querySelectorAll('[data-tdel]').forEach(b=>b.onclick=()=>{ const [rem]=state.tools.splice(Number(b.dataset.tdel),1); addAudit('tool_delete',rem.slug,'warn'); saveRemoteSetting('tools'); toast(`Modul "${rem.name}" dihapus.`); renderAdminView(); });
+    root.querySelectorAll('[data-tedit]').forEach(b=>b.onclick=()=>{ const idx=Number(b.dataset.tedit); state.editingToolIdx = (state.editingToolIdx===idx ? -1 : idx); renderAdminView(); });
+    root.querySelectorAll('[data-tedit-form]').forEach(f=>f.onsubmit=e=>{
+      e.preventDefault();
+      const i = Number(f.dataset.teditForm);
+      const t = state.tools[i];
+      if(!t) return;
+      t.name = document.getElementById(`et-name-${i}`).value.trim() || t.name;
+      t.cat = document.getElementById(`et-cat-${i}`).value;
+      t.provider = document.getElementById(`et-prov-${i}`).value.trim() || 'Kyzzz API';
+      t.desc = document.getElementById(`et-desc-${i}`).value.trim();
+      t.endpoint = document.getElementById(`et-ep-${i}`).value.trim();
+      t.cost = Number(document.getElementById(`et-cost-${i}`).value)||0;
+      t.dailyLimit = Number(document.getElementById(`et-lim-${i}`).value)||10;
+      t.formats = document.getElementById(`et-fmt-${i}`).value.split(',').map(x=>x.trim()).filter(Boolean);
+      t.maxMb = Number(document.getElementById(`et-mb-${i}`).value)||50;
+      t.sort = Number(document.getElementById(`et-sort-${i}`).value)||99;
+      t.vipOnly = document.getElementById(`et-vip-${i}`).checked;
+      t.visible = document.getElementById(`et-vis-${i}`).checked;
+      t.batch = document.getElementById(`et-bat-${i}`).checked;
+      state.editingToolIdx = -1;
+      addAudit('tool_edit', t.slug);
+      saveRemoteSetting('tools');
+      toast(`Modul "${t.name}" diperbarui!`);
+      renderAdminView();
+    });
+    root.querySelectorAll('[data-tdel]').forEach(b=>b.onclick=async ()=>{
+      const idx = Number(b.dataset.tdel);
+      const target = state.tools[idx];
+      if(!target) return;
+      const ok = await confirmAction({ title:'Hapus AI Tool?', message:`Modul "${target.name}" akan dihapus dari daftar tools.`, confirmText:'Hapus', danger:true });
+      if(!ok) return;
+      state.tools.splice(idx,1);
+      state.editingToolIdx = -1;
+      addAudit('tool_delete', target.slug, 'warn');
+      saveRemoteSetting('tools');
+      toast(`Modul "${target.name}" dihapus.`);
+      renderAdminView();
+    });
   }
   else if(state.adminView === 'api'){
     root.innerHTML = `<div class="title"><h1>API Management &amp; Ownership</h1><p>Tambahkan provider API, endpoint dasar, dan API Key (opsional — disimpan terenkripsi di backend). Dokumentasi utama: <span class="mono">https://api.kyzzz.xyz/docs</span></p></div>
@@ -1951,7 +2748,7 @@ function renderAdminView(){
     };
     root.querySelectorAll('[data-ap-test]').forEach(b=>b.onclick=()=>{ const pr=state.providers[b.dataset.apTest]; toast(`Koneksi ke ${pr.baseUrl} tervalidasi.`); });
     root.querySelectorAll('[data-ap-tog]').forEach(b=>b.onclick=()=>{ const pr=state.providers[b.dataset.apTog]; pr.enabled=!pr.enabled; addAudit('api_provider_toggle',`${pr.name} → ${pr.enabled}`); toast(`${pr.name} diperbarui`); renderAdminView(); });
-    root.querySelectorAll('[data-ap-del]').forEach(b=>b.onclick=()=>{ const [rem]=state.providers.splice(Number(b.dataset.apDel),1); addAudit('api_provider_delete',rem.name,'warn'); toast(`Provider "${rem.name}" dihapus.`); renderAdminView(); });
+    root.querySelectorAll('[data-ap-del]').forEach(b=>b.onclick=async ()=>{ const i=Number(b.dataset.apDel); const p=state.providers[i]; if(!p) return; const ok=await confirmAction({title:'Hapus API Provider?',message:`Provider "${p.name}" akan dihapus.`,confirmText:'Hapus',danger:true}); if(!ok) return; state.providers.splice(i,1); addAudit('api_provider_delete',p.name,'warn'); toast(`Provider "${p.name}" dihapus.`); renderAdminView(); });
   }
   else if(state.adminView === 'storage'){
     root.innerHTML = `<div class="title"><h1>File & Storage</h1><p>Batas upload: ${state.uploadMaxMb} MB · Retensi: ${state.retentionDays} hari.</p></div><dl class="stats"><div><dt>Bucket</dt><dd>—</dd></div><div><dt>Media Privat</dt><dd>0 MB</dd></div><div><dt>Brand Publik</dt><dd>0 MB</dd></div></dl>`;
@@ -2010,8 +2807,34 @@ function renderAdminView(){
           </div>`).join('')}
       </div>
 
-      <div class="row" style="justify-content:space-between;margin-bottom:10px"><h2>Kode Redeem</h2><button class="btn sm" id="gen-code">+ Generate Kode Otomatis</button></div>
-      <ul class="list">${state.redeemCodes.map((c,i)=>`<li><div class="grow"><h3 class="mono">${esc(c.code)}</h3><p class="muted">${c.vipDays} hari VIP · ${c.tokens} token · dipakai ${c.used}/${c.max}</p></div><span class="tag ${c.active?'ok':''}">${c.active?'Aktif':'Mati'}</span><button class="btn ghost sm" data-rc="${i}">${c.active?'Matikan':'Aktifkan'}</button></li>`).join('')}</ul>`;
+      <div class="glass" style="padding:16px;margin-bottom:16px">
+        <h2 style="margin:0 0 12px">+ Buat Kode Redeem (Custom / Bulk)</h2>
+        <form id="rc-add-form" class="form" style="max-width:none">
+          <div class="grid3">
+            <label>Kode Custom (kosong = acak)<input id="nrc-code" class="mono" placeholder="Contoh: RAS-PROMO2026"></label>
+            <label>Jumlah Generate (Bulk)<input id="nrc-qty" type="number" min="1" max="20" value="1"></label>
+            <label>Kadaluarsa (opsional)<input id="nrc-exp" type="date" class="mono"></label>
+          </div>
+          <div class="grid3">
+            <label>Durasi VIP (hari)<input id="nrc-days" type="number" min="0" value="7"></label>
+            <label>Bonus Token<input id="nrc-tok" type="number" min="0" value="50"></label>
+            <label>Maks Pemakaian<input id="nrc-max" type="number" min="1" value="10"></label>
+          </div>
+          <div class="row" style="justify-content:flex-end">
+            <button class="btn sm" type="submit">Buat Kode Redeem</button>
+          </div>
+        </form>
+      </div>
+      <h2 style="margin:0 0 8px">Daftar Kode Redeem (${state.redeemCodes.length})</h2>
+      <ul class="list">${state.redeemCodes.map((c,i)=>`<li>
+        <div class="grow">
+          <div class="row" style="gap:8px"><h3 class="mono">${esc(c.code)}</h3><button type="button" class="copy-chip" data-rc-copy="${i}">Salin</button></div>
+          <p class="muted">${c.vipDays} hari VIP · ${c.tokens} token · dipakai ${c.used}/${c.max}${c.expiresAt?` · exp ${esc(c.expiresAt)}`:''}</p>
+        </div>
+        <span class="tag ${c.active?'ok':''}">${c.active?'Aktif':'Mati'}</span>
+        <button class="btn ghost sm" data-rc="${i}">${c.active?'Matikan':'Aktifkan'}</button>
+        <button class="btn danger sm" data-rc-del="${i}">Hapus</button>
+      </li>`).join('') || '<li class="muted">Belum ada kode redeem.</li>'}</ul>`;
 
     document.getElementById('vip-add-form').onsubmit = e=>{
       e.preventDefault();
@@ -2053,17 +2876,49 @@ function renderAdminView(){
       toast(`Paket ${name} disimpan!`);
       renderAdminView();
     });
-    root.querySelectorAll('[data-vp-del]').forEach(b=>b.onclick=()=>{
+    root.querySelectorAll('[data-vp-del]').forEach(b=>b.onclick=async ()=>{
       const i = Number(b.dataset.vpDel);
       const p = state.vipPackages[i];
+      if(!p) return;
+      const ok = await confirmAction({ title:'Hapus Paket VIP?', message:`Paket "${p.name}" akan dihapus dari halaman harga.`, confirmText:'Hapus', danger:true });
+      if(!ok) return;
       state.vipPackages.splice(i, 1);
       addAudit('vip_package_delete', p.name);
       saveRemoteSetting('vipPackages');
       toast(`Paket ${p.name} dihapus.`);
       renderAdminView();
     });
-    document.getElementById('gen-code').onclick = ()=>{ const code='RAS-'+Math.random().toString(36).slice(2,8).toUpperCase(); state.redeemCodes.unshift({id:'rc-'+Date.now(),code,vipDays:7,tokens:50,used:0,max:10,active:true}); addAudit('code_create',code); saveRemoteSetting('redeemCodes'); toast(`Kode ${code} dibuat`); renderAdminView(); };
+    document.getElementById('rc-add-form').onsubmit = e=>{
+      e.preventDefault();
+      const custom = document.getElementById('nrc-code').value.trim().toUpperCase().replace(/[^A-Z0-9-]/g,'');
+      const qty = Math.max(1, Math.min(20, Number(document.getElementById('nrc-qty').value)||1));
+      const vipDays = Math.max(0, Number(document.getElementById('nrc-days').value)||0);
+      const tokens = Math.max(0, Number(document.getElementById('nrc-tok').value)||0);
+      const max = Math.max(1, Number(document.getElementById('nrc-max').value)||1);
+      const expiresAt = document.getElementById('nrc-exp').value.trim();
+      for(let k=0; k<qty; k++){
+        const rnd = Math.random().toString(36).slice(2,6).toUpperCase() + '-' + Math.random().toString(36).slice(2,6).toUpperCase();
+        const code = (custom && qty===1) ? custom : (custom ? `${custom}-${k+1}` : `RAS-${rnd}`);
+        state.redeemCodes.unshift({ id:'rc-'+Date.now()+'-'+k, code, vipDays, tokens, used:0, max, expiresAt, active:true });
+      }
+      addAudit('code_create', `${qty} kode (${vipDays}h VIP, ${tokens} tok)`);
+      saveRemoteSetting('redeemCodes');
+      toast(`${qty} kode redeem berhasil dibuat!`);
+      renderAdminView();
+    };
+    root.querySelectorAll('[data-rc-copy]').forEach(b=>b.onclick=()=>{ const c=state.redeemCodes[b.dataset.rcCopy]; if(c) copyText(c.code, 'Kode redeem'); });
     root.querySelectorAll('[data-rc]').forEach(b=>b.onclick=()=>{ const c=state.redeemCodes[b.dataset.rc]; c.active=!c.active; saveRemoteSetting('redeemCodes'); renderAdminView(); });
+    root.querySelectorAll('[data-rc-del]').forEach(b=>b.onclick=async ()=>{
+      const i = Number(b.dataset.rcDel);
+      const c = state.redeemCodes[i];
+      if(!c) return;
+      const ok = await confirmAction({ title:'Hapus Kode Redeem?', message:`Kode ${c.code} akan dihapus permanen.`, confirmText:'Hapus', danger:true });
+      if(!ok) return;
+      state.redeemCodes.splice(i,1);
+      saveRemoteSetting('redeemCodes');
+      toast(`Kode ${c.code} dihapus.`);
+      renderAdminView();
+    });
   }
   else if(state.adminView === 'payments'){
     root.innerHTML = `<div class="title"><h1>Payment Management</h1><p>Atur nomor WhatsApp Admin untuk konfirmasi pembayaran, nomor tujuan metode <strong>manual</strong>, dan link checkout untuk metode <strong>otomatis</strong>.</p></div>
@@ -2139,12 +2994,38 @@ function renderAdminView(){
   }
   else if(state.adminView === 'transactions'){
     const list = state.transactions.filter(t=>!state.txFilter||t.status===state.txFilter);
-    root.innerHTML = `<div class="row" style="justify-content:space-between;align-items:start"><div class="title"><h1>Payment Transactions</h1><p>${state.transactions.length} transaksi.</p></div><button class="btn ghost sm" id="tx-csv">Export CSV</button></div>
-      <div class="row" style="margin-bottom:14px"><select id="tx-f" style="width:auto"><option value="">Semua status</option><option value="paid" ${state.txFilter==='paid'?'selected':''}>Paid</option><option value="pending" ${state.txFilter==='pending'?'selected':''}>Pending</option></select></div>
-      <div class="table-wrap"><table><thead><tr><th>Kode</th><th>User</th><th>Paket</th><th>Nominal</th><th>Metode</th><th>Mode</th><th>Status</th><th>Waktu</th></tr></thead>
-      <tbody>${list.map(t=>`<tr><td class="mono">${t.code}</td><td class="mono">${t.email}</td><td>${t.pkg}</td><td>${rupiah(t.amount)}</td><td style="text-transform:uppercase">${t.method}</td><td>${t.mode}</td><td><span class="tag ${t.status==='paid'?'ok':'warn'}">${t.status}</span></td><td>${t.time}</td></tr>`).join('')}</tbody></table></div>`;
+    const txBadge = st => st==='paid' ? '<span class="tag ok">VIP Aktif (Paid)</span>' : st==='failed' ? '<span class="tag bad">Gagal</span>' : '<span class="tag warn">Pending</span>';
+    root.innerHTML = `<div class="row" style="justify-content:space-between;align-items:start"><div class="title"><h1>Payment Transactions</h1><p>${state.transactions.length} transaksi. Konfirmasi pembayaran untuk mengaktifkan VIP user secara otomatis.</p></div><button class="btn ghost sm" id="tx-csv">Export CSV</button></div>
+      <div class="row" style="margin-bottom:14px"><select id="tx-f" style="width:auto"><option value="">Semua status</option><option value="pending" ${state.txFilter==='pending'?'selected':''}>Pending</option><option value="paid" ${state.txFilter==='paid'?'selected':''}>VIP Aktif (Paid)</option><option value="failed" ${state.txFilter==='failed'?'selected':''}>Gagal</option></select></div>
+      <div class="table-wrap"><table><thead><tr><th>Kode</th><th>User</th><th>Paket</th><th>Nominal</th><th>Metode</th><th>Mode</th><th>Status</th><th>Waktu</th><th>Aksi</th></tr></thead>
+      <tbody>${list.map(t=>`<tr><td class="mono">${esc(t.code)}</td><td class="mono">${esc(t.email)}</td><td>${esc(t.pkg)}</td><td>${rupiah(t.amount)}</td><td style="text-transform:uppercase">${esc(t.method)}</td><td>${esc(t.mode)}</td><td>${txBadge(t.status)}</td><td>${esc(t.time)}</td><td><div class="row" style="gap:6px;flex-wrap:nowrap">${t.status!=='paid'?`<button class="btn sm" data-tx-act="paid" data-tx-code="${esc(t.code)}" style="background:#22c55e;border-color:#22c55e;color:#052e16">Konfirmasi</button>`:''}${t.status!=='failed'?`<button class="btn danger sm" data-tx-act="failed" data-tx-code="${esc(t.code)}">Gagal</button>`:''}${t.status!=='pending'?`<button class="btn ghost sm" data-tx-act="pending" data-tx-code="${esc(t.code)}">Pending</button>`:''}</div></td></tr>`).join('')}</tbody></table></div>`;
     document.getElementById('tx-f').onchange = e=>{ state.txFilter=e.target.value; renderAdminView(); };
     document.getElementById('tx-csv').onclick = ()=>downloadCsv('ras-transactions.csv', [['Kode','Email','Paket','Nominal','Metode','Mode','Status'], ...list.map(t=>[t.code,t.email,t.pkg,t.amount,t.method,t.mode,t.status])]);
+    root.querySelectorAll('[data-tx-act]').forEach(b=>b.onclick=()=>{
+      const code = b.dataset.txCode;
+      const act = b.dataset.txAct;
+      const tx = state.transactions.find(x=>x.code===code);
+      if(!tx) return;
+      tx.status = act;
+      if(act === 'paid'){
+        const usr = state.users.find(u=>(u.email||'').toLowerCase()===(tx.email||'').toLowerCase());
+        if(usr){ usr.vip = true; usr.tokens += (Number(tx.bonus)||0); }
+        syncCurrentUserVipFromTransactions();
+        addAudit('payment_confirmed', `${code} (${tx.email}) dikonfirmasi — VIP Aktif`);
+        state.notifications.unshift({ id:'nf-'+Date.now(), title:'Pembayaran VIP Dikonfirmasi', target:tx.email, body:`Order ${code} (${tx.pkg}) sudah aktif.`, time:nowStr() });
+        saveRemoteSetting('notifications');
+        saveLocalState();
+        toast(`Transaksi ${code} dikonfirmasi! VIP user otomatis aktif.`);
+      } else if(act === 'failed'){
+        addAudit('payment_failed', `${code} (${tx.email}) ditandai gagal`, 'warn');
+        toast(`Transaksi ${code} ditandai Gagal.`);
+      } else {
+        addAudit('payment_pending', `${code} (${tx.email}) dikembalikan ke pending`);
+        toast(`Transaksi ${code} dikembalikan ke Pending.`);
+      }
+      saveRemoteSetting('transactions');
+      renderAdminView();
+    });
   }
   else if(state.adminView === 'webhooks'){
     const ALL_EV = ['payment.paid','payment.expired','payment.failed','vip.updated','user.created'];
@@ -2248,9 +3129,12 @@ function renderAdminView(){
       toast(`Test ping ke ${w.provider} dicatat di log.`);
       renderAdminView();
     });
-    root.querySelectorAll('[data-wh-del]').forEach(b=>b.onclick=()=>{
+    root.querySelectorAll('[data-wh-del]').forEach(b=>b.onclick=async ()=>{
       const i = Number(b.dataset.whDel);
       const w = state.webhooks[i];
+      if(!w) return;
+      const ok = await confirmAction({ title:'Hapus Webhook?', message:`Webhook "${w.provider}" akan dihapus.`, confirmText:'Hapus', danger:true });
+      if(!ok) return;
       state.webhooks.splice(i, 1);
       addAudit('webhook_delete', w.provider);
       toast(`Webhook ${w.provider} dihapus.`);
@@ -2444,10 +3328,112 @@ function renderAdminView(){
     };
   }
   else if(state.adminView === 'announcements'){
-    root.innerHTML = `<div class="title"><h1>Announcements</h1><p>Tampil langsung di /dashboard pengguna.</p></div><ul class="list">${state.announcements.map(a=>`<li><div class="grow"><h3>${a.title}</h3><p class="muted">${a.body}</p></div><span class="tag ok">Terbit</span></li>`).join('')}</ul>`;
+    root.innerHTML = `<div class="title"><h1>Announcements</h1><p>Kelola pengumuman sistem yang tampil langsung di Dashboard pengguna.</p></div>
+      <div class="form-card">
+        <h2><span>${state.editingAnnIdx>=0?'Edit Pengumuman':'+ Tambah Pengumuman'}</span></h2>
+        <form id="ann-form" class="form" style="max-width:none">
+          <div class="grid2">
+            <label>Judul Pengumuman<input id="ann-title" value="${state.editingAnnIdx>=0?esc(state.announcements[state.editingAnnIdx]?.title||''):''}" placeholder="Contoh: Maintenance Terjadwal" required></label>
+            <label>Jenis<select id="ann-kind">${['info','update','promo','maintenance'].map(k=>`<option value="${k}" ${(state.editingAnnIdx>=0&&state.announcements[state.editingAnnIdx]?.kind===k)?'selected':''}>${k}</option>`).join('')}</select></label>
+          </div>
+          <label>Isi Pengumuman<textarea id="ann-body" rows="2" placeholder="Tulis pesan singkat untuk pengguna..." required>${state.editingAnnIdx>=0?esc(state.announcements[state.editingAnnIdx]?.body||''):''}</textarea></label>
+          <div class="row" style="justify-content:space-between;align-items:center">
+            <label class="check"><input id="ann-pub" type="checkbox" ${(state.editingAnnIdx<0||state.announcements[state.editingAnnIdx]?.published)?'checked':''}>Terbitkan langsung</label>
+            <div class="row" style="gap:8px">
+              ${state.editingAnnIdx>=0?`<button type="button" class="btn ghost sm" id="ann-cancel">Batal</button>`:''}
+              <button class="btn sm" type="submit">${state.editingAnnIdx>=0?'Simpan Perubahan':'Simpan Pengumuman'}</button>
+            </div>
+          </div>
+        </form>
+      </div>
+      <ul class="list">${state.announcements.map((a,i)=>`<li>
+        <div class="grow">
+          <h3>${esc(a.title)} <span class="tag">${esc(a.kind||'info')}</span></h3>
+          <p class="muted">${esc(a.body)}</p>
+        </div>
+        <span class="tag ${a.published?'ok':''}">${a.published?'Terbit':'Draft'}</span>
+        <button class="btn ghost sm" data-ann-tog="${i}">${a.published?'Sembunyikan':'Terbitkan'}</button>
+        <button class="btn ghost sm" data-ann-edit="${i}">Edit</button>
+        <button class="btn danger sm" data-ann-del="${i}">Hapus</button>
+      </li>`).join('') || '<li class="muted">Belum ada pengumuman.</li>'}</ul>`;
+    const annCancel = document.getElementById('ann-cancel');
+    if(annCancel) annCancel.onclick = ()=>{ state.editingAnnIdx=-1; renderAdminView(); };
+    document.getElementById('ann-form').onsubmit = e=>{
+      e.preventDefault();
+      const title = document.getElementById('ann-title').value.trim();
+      const kind = document.getElementById('ann-kind').value;
+      const body = document.getElementById('ann-body').value.trim();
+      const published = document.getElementById('ann-pub').checked;
+      if(state.editingAnnIdx>=0){
+        Object.assign(state.announcements[state.editingAnnIdx], { title, kind, body, published });
+        state.editingAnnIdx = -1;
+        toast('Pengumuman diperbarui!');
+      } else {
+        state.announcements.unshift({ id:'ann-'+Date.now(), title, kind, body, published, time:nowStr() });
+        toast('Pengumuman ditambahkan!');
+      }
+      addAudit('announcement_save', title);
+      saveRemoteSetting('announcements');
+      saveLocalState();
+      renderAdminView();
+    };
+    root.querySelectorAll('[data-ann-tog]').forEach(b=>b.onclick=()=>{ const a=state.announcements[b.dataset.annTog]; a.published=!a.published; saveRemoteSetting('announcements'); saveLocalState(); renderAdminView(); });
+    root.querySelectorAll('[data-ann-edit]').forEach(b=>b.onclick=()=>{ state.editingAnnIdx=Number(b.dataset.annEdit); renderAdminView(); });
+    root.querySelectorAll('[data-ann-del]').forEach(b=>b.onclick=async ()=>{
+      const i = Number(b.dataset.annDel);
+      const a = state.announcements[i];
+      const ok = await confirmAction({ title:'Hapus Pengumuman?', message:`Pengumuman "${a.title}" akan dihapus.`, confirmText:'Hapus', danger:true });
+      if(!ok) return;
+      state.announcements.splice(i,1);
+      saveRemoteSetting('announcements');
+      saveLocalState();
+      toast('Pengumuman dihapus.');
+      renderAdminView();
+    });
   }
   else if(state.adminView === 'notifications'){
-    root.innerHTML = `<div class="title"><h1>Notifications</h1></div><ul class="list">${state.notifications.map(n=>`<li><div class="grow"><h3>${n.title}</h3><p class="muted">${n.target} · ${n.time}</p></div></li>`).join('')}</ul>`;
+    root.innerHTML = `<div class="title"><h1>Notifications</h1><p>Kirim notifikasi in-app ke lonceng notifikasi di Dashboard pengguna.</p></div>
+      <div class="form-card">
+        <h2><span>+ Kirim Notifikasi Baru</span></h2>
+        <form id="notif-form" class="form" style="max-width:none">
+          <div class="grid2">
+            <label>Judul Notifikasi<input id="nf-title" placeholder="Contoh: Bonus Token Akhir Pekan" required></label>
+            <label>Target (all / vip / email spesifik)<input id="nf-target" class="mono" value="all" placeholder="all, vip, atau user@gmail.com" required></label>
+          </div>
+          <label>Pesan Singkat<textarea id="nf-body" rows="2" placeholder="Tulis detail notifikasi..."></textarea></label>
+          <div class="row" style="justify-content:flex-end"><button class="btn sm" type="submit">Kirim Notifikasi</button></div>
+        </form>
+      </div>
+      <ul class="list">${state.notifications.map((n,i)=>`<li>
+        <div class="grow">
+          <h3>${esc(n.title)} <span class="tag on mono">${esc(n.target||'all')}</span></h3>
+          <p class="muted">${esc(n.body||'')}${n.time?` · ${esc(n.time)}`:''}</p>
+        </div>
+        <button class="btn danger sm" data-nf-del="${i}">Hapus</button>
+      </li>`).join('') || '<li class="muted">Belum ada notifikasi dikirim.</li>'}</ul>`;
+    document.getElementById('notif-form').onsubmit = e=>{
+      e.preventDefault();
+      const title = document.getElementById('nf-title').value.trim();
+      const target = document.getElementById('nf-target').value.trim() || 'all';
+      const body = document.getElementById('nf-body').value.trim();
+      state.notifications.unshift({ id:'nf-'+Date.now(), title, target, body, time:nowStr() });
+      addAudit('notification_send', `${title} → ${target}`);
+      saveRemoteSetting('notifications');
+      saveLocalState();
+      toast('Notifikasi terkirim!');
+      renderAdminView();
+    };
+    root.querySelectorAll('[data-nf-del]').forEach(b=>b.onclick=async ()=>{
+      const i = Number(b.dataset.nfDel);
+      const n = state.notifications[i];
+      const ok = await confirmAction({ title:'Hapus Notifikasi?', message:`Notifikasi "${n.title}" akan dihapus.`, confirmText:'Hapus', danger:true });
+      if(!ok) return;
+      state.notifications.splice(i,1);
+      saveRemoteSetting('notifications');
+      saveLocalState();
+      toast('Notifikasi dihapus.');
+      renderAdminView();
+    });
   }
   else if(state.adminView === 'supabase'){
     const sb = state.supabase;
@@ -2530,7 +3516,9 @@ function renderAdminView(){
     };
 
     const clrBtn = document.getElementById('sb-clear-btn');
-    if(clrBtn) clrBtn.onclick = () => {
+    if(clrBtn) clrBtn.onclick = async () => {
+      const ok = await confirmAction({ title:'Putuskan Koneksi Supabase?', message:'URL dan Anon Key lokal akan dihapus dari browser ini.', confirmText:'Putuskan', danger:true });
+      if(!ok) return;
       clearSupabaseConfig();
       addAudit('supabase_disconnected', 'Koneksi dan konfigurasi Supabase lokal dihapus', 'warn');
       toast('Koneksi Supabase diputus & konfigurasi lokal dihapus.');
@@ -2614,6 +3602,17 @@ function renderAdminView(){
           </div>
         </div>
 
+        <div class="glass" style="padding:16px;display:grid;gap:10px">
+          <div>
+            <strong>Backup &amp; Restore Konfigurasi (JSON)</strong>
+            <p class="muted" style="font-size:.76rem;margin-top:2px">Simpan seluruh konfigurasi branding, tools, paket VIP, pembayaran, pengumuman, dan notifikasi sebelum update file HTML.</p>
+          </div>
+          <div class="row" style="gap:8px;flex-wrap:wrap">
+            <button type="button" class="btn ghost sm" id="gs-export-json">Export Backup JSON</button>
+            <label class="btn ghost sm" style="cursor:pointer">Import Backup JSON<input id="gs-import-json" type="file" accept=".json,application/json" style="display:none"></label>
+          </div>
+        </div>
+
         <button class="btn" type="submit" style="justify-self:start">Simpan Pengaturan</button>
       </form>`;
 
@@ -2657,6 +3656,50 @@ function renderAdminView(){
       saveRemoteSetting('branding');
       toast(`Versi diperbarui ke v${newVer}${fileLabel}!`);
       renderAdminView();
+    };
+    const expJson = document.getElementById('gs-export-json');
+    if(expJson) expJson.onclick = ()=>{
+      const payload = {
+        exportedAt: new Date().toISOString(),
+        branding: state.branding,
+        music: state.music,
+        maintenance: state.maintenance,
+        maintenanceEta: state.maintenanceEta,
+        whatsappAdmin: state.whatsappAdmin,
+        tools: state.tools,
+        vipPackages: state.vipPackages,
+        paymentMethods: state.paymentMethods,
+        redeemCodes: state.redeemCodes,
+        announcements: state.announcements,
+        notifications: state.notifications,
+        adminWhitelist: state.adminWhitelist,
+      };
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(payload, null, 2)], { type:'application/json' }));
+      a.download = `ras-backup-${todayKeyWib()}.json`;
+      a.click();
+      toast('Backup JSON berhasil didownload!');
+    };
+    const impJson = document.getElementById('gs-import-json');
+    if(impJson) impJson.onchange = e=>{
+      const f = e.target.files && e.target.files[0];
+      if(!f) return;
+      const fr = new FileReader();
+      fr.onload = ()=>{
+        try{
+          const d = JSON.parse(String(fr.result || '{}'));
+          ['branding','music','maintenance','maintenanceEta','whatsappAdmin','tools','vipPackages','paymentMethods','redeemCodes','announcements','notifications','adminWhitelist'].forEach(k=>{
+            if(d[k] !== undefined) state[k] = d[k];
+          });
+          applyBranding();
+          saveLocalState();
+          toast('Backup JSON berhasil di-import!');
+          renderAdminView();
+        }catch(_){
+          toast('File JSON tidak valid.', false);
+        }
+      };
+      fr.readAsText(f);
     };
     const etaClr = document.getElementById('gs-eta-clear');
     if(etaClr) etaClr.onclick = ()=>{ state.maintenanceEta=''; saveRemoteSetting('maintenanceEta'); toast('Estimasi maintenance dihapus.'); renderAdminView(); };
@@ -2708,6 +3751,23 @@ document.addEventListener('click', (e) => {
   }
 });
 
+document.addEventListener('click', (e)=>{
+  if(state.notifOpen && !e.target.closest('.notif-wrap')){
+    state.notifOpen = false;
+    renderNotifBell();
+  }
+});
+document.addEventListener('keydown', (e)=>{
+  if(e.key === 'Escape'){
+    closeUSide(); closeASide();
+    if(state.notifOpen){ state.notifOpen = false; renderNotifBell(); }
+    const cancelBtn = document.getElementById('ras-modal-cancel');
+    const modal = document.getElementById('ras-modal');
+    if(modal && !modal.classList.contains('hidden') && cancelBtn) cancelBtn.click();
+  }
+});
+
+loadLocalState();
 loadSupabaseConfig();
 if(state.supabase.url && state.supabase.anonKey){
   window.addEventListener('DOMContentLoaded', ()=>initSupabaseClient().then(()=>loadRemoteSettings()));
